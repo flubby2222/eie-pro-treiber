@@ -1,0 +1,21 @@
+# Originaltreiber und Analyse-Projekte nie einchecken (Urheberrecht)
+original/
+*.sys
+*.cat
+*.exe
+*.msi
+ghidra/
+*.gpr
+*.rep/
+
+# Große Roh-Mitschnitte lokal halten; kurze, kommentierte Ausschnitte gezielt freigeben
+messungen/**/*.pcap
+messungen/**/*.pcapng
+
+# Build
+bin/
+obj/
+build/
+out/
+.vs/
+*.user
