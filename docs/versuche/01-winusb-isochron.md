@@ -69,7 +69,7 @@ Antwort am Ende: **Ja**, **Nein** oder **Ja, mit Umweg** – jeweils mit Beleg a
 - **Sprache: C#** mit dem .NET SDK, das auf dem Rechner schon liegt (`dotnet --version` meldet 10.0.404). Keine Installation nötig. WinUSB wird über *P/Invoke* aus `winusb.dll` aufgerufen. *P/Invoke* heißt: C#-Code ruft eine Funktion aus einer normalen Windows-DLL direkt auf.
 - Das ist **keine Entscheidung über die Sprache des Treibers.** Die fällt im geplanten ADR zu Sprache, Testwerkzeug und ASIO-SDK-Lizenz.
 - **Befehle als feste Liste.** Alle Steuerbefehle stehen als Konstanten in einer Tabelle im Programm, mit Verweis auf die Paketnummer im Mitschnitt. Das Programm kann keine anderen Steuerbefehle senden; es hat keine Eingabe, über die man Bytes vorgeben könnte.
-- **Längenplan prüfbar ohne Gerät.** Die Regel „Rückmeldung → acht Paketlängen“ (siehe unten) ist eine reine Funktion. Sie wird gegen die Summen aus Mitschnitt B getestet: 44 Frames pro Millisekunde ergeben viermal 72 und viermal 60 Byte, 45 Frames fünfmal 72 und dreimal 60 Byte.
+- **Längenplan prüfbar ohne Gerät.** Die Regel „Rückmeldung → acht Paketlängen“ (siehe unten) ist eine reine Funktion. Sie wird gegen die Auszählung aus Mitschnitt B getestet ([Messung 02, Teil 3](../messung-02-mitschnitte.md), Gruppen zu 8 Paketen): 44 Frames pro Millisekunde ergeben viermal 72 und viermal 60 Byte, 45 Frames fünfmal 72 und dreimal 60 Byte.
 
 ### Was an das Gerät geht
 
@@ -77,15 +77,19 @@ Die Reihenfolge folgt dem Neustart in Mitschnitt B (Pakete 98611–99050), weil 
 
 | Schritt | Befehl | Werte | Beleg | Bemerkung |
 |---|---|---|---|---|
-| 1 | `'V'` lesen | `0xC0`, `bRequest 0x56`, `wValue 0`, `wIndex 0`, `wLength 16` | A 608, B 98611–98625 | Antwort muss `31 01 04` sein, sonst Abbruch |
+| 1 | `'V'` lesen | `0xC0`, `bRequest 0x56`, `wValue 0`, `wIndex 0`, `wLength 16` | A 608, B 98613 | Antwort muss `31 01 04` sein, sonst Abbruch |
 | 2 | `SET_INTERFACE` Schnittstelle 0 und 1 auf Setting 1 | Standardbefehl `bRequest 11`, über `WinUsb_SetCurrentAlternateSetting` | **nicht im Mitschnitt**, siehe unten | braucht eigenes Okay |
 | 3 | `'I'` lesen | `0xC0`, `bRequest 0x49`, `wLength 1` | A 624, B 98727 | Antwort muss `32` sein, sonst Abbruch |
 | 4 | `GET_CUR` Abtastrate | `0xA2`, `bRequest 0x81`, `wValue 0x0100`, `wIndex 0`, `wLength 3` | A 626, B 98729 | Antwort nur protokollieren |
 | 5 | `SET_CUR` Abtastrate, siebenmal | `0x22`, `bRequest 0x01`, `wValue 0x0100`, Daten `44 AC 00`, `wIndex` im Wechsel `0x86`, `0x02`, … (viermal `0x86`, dreimal `0x02`), je etwa 27 ms Pause | B 98733–99035 | genau wie im Mitschnitt |
 | 6 | `GET_CUR` an `0x86` | wie Schritt 4, aber `wIndex 0x0086` | B 99041 | Antwort muss `44 AC 00` sein, sonst Abbruch |
 | 7 | `'I'` lesen, dann `'I'` schreiben | lesen wie Schritt 3; schreiben `0x40`, `bRequest 0x49`, `wValue 0x0032`, `wLength 0` | B 99043, 99045 | geschrieben wird nur, wenn gelesen `32` kam |
-| 8 | Pipe `0x86` zurücksetzen | `WinUsb_ResetPipe` | A 644–647, B 99047–99050 | auf dem Bus ein Standardbefehl (`CLEAR_FEATURE`), Vermutung |
-| 9 | Datenstrom | `0x81` lesen, `0x86` lesen, `0x02` Stille schreiben | A ab 648 | Varianten siehe unten |
+| 8 | Pipe `0x86` abbrechen, dann zurücksetzen | `WinUsb_AbortPipe`, dann `WinUsb_ResetPipe` | A 644–647, B 99047–99050 (URB-Funktionen `0x0002` und `0x001E`) | Abbrechen wirkt nur auf dem Rechner; Zurücksetzen ist auf dem Bus ein Standardbefehl (`CLEAR_FEATURE`), Vermutung |
+| 9 | Datenstrom | `0x81` lesen, `0x86` lesen, `0x02` Stille schreiben | A ab 648 | Varianten siehe unten. `0x83` (MIDI in, B 99070–99074) liest das Programm nicht. |
+
+**Welches Handle:** Laut Doku zu `WinUsb_ControlTransfer` geht ein Befehl an einen Endpunkt über das Handle der Schnittstelle, zu der der Endpunkt gehört: für `wIndex 0x0086` das Handle von Schnittstelle 1 (`WinUsb_GetAssociatedInterface`), für `wIndex 0x0002` das Handle aus `WinUsb_Initialize` (Schnittstelle 0). Für `GET_CUR` mit `wIndex 0` ist nichts dokumentiert; das Programm nimmt Schnittstelle 0. Die Auswertung prüft, ob `wIndex` unverändert auf dem Bus ankommt.
+
+**Anderer Gerätezustand bei `'V'`:** Der Originaltreiber sendet `'V'` ohne gesetzte Konfiguration (in A vor `SET_CONFIGURATION 1`, in B nach `SET_CONFIGURATION 0`). Unter WinUSB ist Konfiguration 1 mit Setting 0 schon gesetzt. Die Bytes sind dieselben, der Zustand des Geräts ist ein anderer. Antwortet das Gerät nicht mit `31 01 04`, bricht das Programm ab.
 
 **Die Lücke bei `SET_INTERFACE`:** Beide Schnittstellen haben Endpunkte nur in Setting 1. Der Originaltreiber wählt die Settings beim `SELECT_CONFIGURATION` mit aus; USBPcap zeigt davon nur `SET_CONFIGURATION 1` (Paket 622, 8 Byte Setup, keine Angaben zu den Schnittstellen). Vermutung: Windows schickt dabei selbst ein `SET_INTERFACE` auf den Bus, das USBPcap nicht sieht. WinUSB wählt beim Öffnen Setting 0; um an die Endpunkte zu kommen, muss unser Programm `SET_INTERFACE` ausdrücklich senden. Das ist ein Standardbefehl aus der USB-Norm, kein Herstellerbefehl, aber er steht so nicht im Mitschnitt. Deshalb braucht er nach CLAUDE.md ein eigenes Okay.
 
@@ -98,15 +102,17 @@ Jede Variante läuft 10 Sekunden und wird einzeln gestartet. Vor jeder Variante 
 | Variante | Was das Programm tut | Was es zeigen soll |
 |---|---|---|
 | **0 – nur lesen** | Schritte 1–8, dann nur `0x81` und `0x86` lesen, nichts auf `0x02` | Antwortet das Gerät unter WinUSB wie beim Originaltreiber? Erwartet: Rückmeldung `2C`/`2D` wie in Mitschnitt B. |
-| **1 – ganze Millisekunden** | wie 0, dazu auf `0x02` pro Millisekunde ein Auftrag mit 576 Byte (8 × 72) über `WinUsb_WriteIsochPipeAsap` | Wie zerlegt WinUSB einen Auftrag? Nach Teil 1 erwartet: bis zu 156 Byte pro Paket (`wMaxPacketSize`), nicht 72. Sendet also eventuell zu große Pakete mit Stille, siehe Freigaben. |
-| **2 – ein Auftrag pro Mikroframe** | wie 0, dazu auf `0x02` pro Mikroframe ein eigener Auftrag mit 60 oder 72 Byte, angehängt mit `ContinueStream`. Die Längen folgen Byte 0 der Rückmeldung: bei 44 Frames viermal 72 und viermal 60 Byte, bei 45 Frames fünfmal 72 und dreimal 60. | Die eigentliche Frage: Landen 60 und 72 Byte als einzelne Pakete in den URBs, und hält der Strom 10 Sekunden? |
+| **1 – ganze Millisekunden** | wie 0, dazu auf `0x02` pro Millisekunde ein Auftrag mit 576 Byte (8 × 72) über `WinUsb_WriteIsochPipeAsap` | Wie zerlegt WinUSB einen Auftrag? Nach Teil 1 erwartet: bis zu 156 Byte pro Paket (`wMaxPacketSize`), nicht 72. Die Doku verlangt außerdem beim Streamen ein Vielfaches von 156 × 8 = 1248 Byte; 576 Byte erfüllen das nicht, WinUSB lehnt den Auftrag also eventuell ab. Unabhängig davon sind 576 Byte 48 Frames pro Millisekunde, das Gerät verbraucht bei 44,1 kHz aber nur etwa 44,1: Sein Puffer läuft dauerhaft über. Bei Stille vermutlich harmlos, siehe Freigaben. |
+| **2 – ein Auftrag pro Mikroframe** | wie 0, dazu auf `0x02` pro Mikroframe ein eigener Auftrag mit 60 oder 72 Byte, angehängt mit `ContinueStream`. Die Längen folgen Byte 0 der Rückmeldung: bei 44 Frames viermal 72 und viermal 60 Byte, bei 45 Frames fünfmal 72 und dreimal 60. | Die eigentliche Frage: Landen 60 und 72 Byte als einzelne Pakete in **aufeinanderfolgenden Mikroframes**, und hält der Strom 10 Sekunden? |
 
-Zu Variante 2: Das Programm muss nicht alle 125 µs aufwachen. Es legt viele Aufträge im Voraus in die Warteschlange (etwa 64 Stück = 8 ms) und füllt nach, sobald einer fertig ist. Die 8000 Aufrufe pro Sekunde sind also eine Frage des Durchsatzes, nicht der Pünktlichkeit eines einzelnen Aufrufs. Ob das reicht, zeigt der Versuch.
+**Erwartung zu Variante 2 (Vermutung, gestützt auf die Doku):** Laut `WinUsb_WriteIsochPipeAsap` legt WinUSB einen angehängten Auftrag auf den ersten *Frame* nach dem letzten wartenden Auftrag. Geplant wird also in ganzen Millisekunden, nicht in Mikroframes. Dann belegt jeder Auftrag mit 60 oder 72 Byte eine ganze Millisekunde: Es kämen etwa 1000 statt 8000 Pakete pro Sekunde, mit sieben leeren Mikroframes dazwischen. Oder WinUSB lehnt Aufträge ab, die kein Vielfaches von 1248 Byte sind (Teil 1, Punkt 2). Beides wäre „Nein“. Der Versuch ist trotzdem sinnvoll, weil die Doku das Verhalten bei kürzeren Aufträgen nicht ausdrücklich beschreibt.
+
+Falls WinUSB doch pro Mikroframe plant: Das Programm muss nicht alle 125 µs aufwachen. Es legt viele Aufträge im Voraus in die Warteschlange (etwa 64 Stück = 8 ms) und füllt nach, sobald einer fertig ist. Die 8000 Aufrufe pro Sekunde sind dann eine Frage des Durchsatzes.
 
 ### Was gemessen wird
 
 - **Mitschnitt** mit USBPcap in Wireshark (Mensch, als Administrator), eine Datei pro Variante, lokal in `original/mitschnitte/`.
-- **Auswertung** mit [`tools/mitschnitt-auswerten.ps1`](../../tools/mitschnitt-auswerten.ps1): `-Section Control` (genau die Befehle aus der Tabelle?), `-Section OutLengths` (Paketlängen auf `0x02`), `-Section Feedback` (Rückmeldung, Fenster lückenlos?). Ins Repo kommt nur diese gefilterte Textausgabe nach `messungen/`, nicht die `.pcapng`.
+- **Auswertung** mit [`tools/mitschnitt-auswerten.ps1`](../../tools/mitschnitt-auswerten.ps1): `-Section Control` (genau die Befehle aus der Tabelle?), `-Section OutLengths` (Paketlängen auf `0x02`), `-Section Feedback` (Rückmeldung, Fenster lückenlos?). Für die Mikroframe-Frage zählt zusätzlich die Zahl der Pakete pro Auftrag und der Startframe jedes Auftrags im USBPcap-Kopf. Grenzen des Skripts: `-Section Control` zeigt nur Hersteller- und Klassenbefehle, also weder `SET_INTERFACE` noch das Zurücksetzen der Pipe (ob USBPcap ein `SELECT_INTERFACE` überhaupt aufzeichnet, ist offen; dafür den Mitschnitt in Wireshark ansehen). Ohne Deskriptoren im Mitschnitt findet das Skript die Geräteadresse nicht: dann `-Address` angeben oder beim Mitschnitt die Deskriptoren einfügen lassen. Ins Repo kommt nur diese gefilterte Textausgabe nach `messungen/`, nicht die `.pcapng`.
 - **Protokoll des Programms** (lokal): Zahl der Aufträge, fehlgeschlagene Aufträge mit Fehlercode, erstes Fehlschlagen von `ContinueStream`, Rückmeldewerte.
 - **Hören** (Mensch): Bei Stille darf nichts zu hören sein. Knacken oder Rauschen am Ausgang heißt: Das Gerät bekommt Pakete, mit denen es nichts anfangen kann. Kopfhörer leise stellen.
 
@@ -116,7 +122,7 @@ Zu Variante 2: Das Programm muss nicht alle 125 µs aufwachen. Es legt viele Auf
 |---|---|
 | **Ja** | Variante 2: Im Mitschnitt stehen 60- und 72-Byte-Pakete im Verhältnis wie in Mitschnitt B, kein Auftrag schlägt fehl, Rückmeldung bleibt bei `2C`/`2D`, kein Geräusch. |
 | **Ja, mit Umweg** | Variante 2 klappt, aber nur unter Bedingungen, die ein Treiber nicht garantieren kann (z. B. Strom reißt unter Last ab, braucht sehr tiefe Warteschlange). Wird im Ergebnis genau beschrieben. |
-| **Nein** | WinUSB lehnt kurze Aufträge ab, füllt sie auf oder fasst sie zusammen (Paketlängen ≠ 60/72), oder der Strom hält keine 10 Sekunden. Dann folgt nach ADR 0004 der nächste Kandidat (libusb-win32); ein ADR-Vorschlag dazu wird erst nach Zustimmung des Menschen umgesetzt. |
+| **Nein** | WinUSB lehnt kurze Aufträge ab, füllt sie auf oder fasst sie zusammen (Paketlängen ≠ 60/72), **oder die Pakete haben zwar 60/72 Byte, kommen aber nur eines pro Millisekunde bzw. mit leeren Mikroframes dazwischen**, oder der Strom hält keine 10 Sekunden. Dann folgt nach ADR 0004 der nächste Kandidat (libusb-win32); ein ADR-Vorschlag dazu wird erst nach Zustimmung des Menschen umgesetzt. |
 
 ### Abbruch
 
@@ -130,14 +136,18 @@ Das Programm hört sofort auf und sendet nichts mehr, wenn eine Antwort nicht de
    ```powershell
    pnputil /enum-drivers | Select-String -Context 1,5 'akaieie'
    ```
-   Der Befehl findet drei Pakete (USB, Audio, MIDI). Für den Rückweg zählt das mit Originalname `akaieieu.inf` (Klasse „USB-Controller“); sein „Veröffentlichter Name“ (`oemNN.inf`, die Nummer hängt vom Rechner ab) ist der Rückweg.
-2. Optional: Wiederherstellungspunkt anlegen (Systemsteuerung → System → Computerschutz).
-3. Geräte-Manager → „Akai EIE Pro USB 2.9.64“ → Rechtsklick „Treiber aktualisieren“ → „Auf dem Computer nach Treibern suchen“ → „Aus einer Liste verfügbarer Treiber auswählen“ → Haken bei „Kompatible Hardware anzeigen“ entfernen → Hersteller „WinUsb Device“, Modell „WinUsb Device“ → Warnung bestätigen.
-4. Prüfen (ohne Adminrechte):
+   Der Befehl findet drei Pakete (USB, Audio, MIDI). Für den Rückweg zählt das mit Originalname `akaieieu.inf` (Klasse „USB-Controller“); sein „Veröffentlichter Name“ (`oemNN.inf`, die Nummer hängt vom Rechner ab) ist der Rückweg. Für die Notlösung zusätzlich den Ordner des vollständigen Pakets notieren:
    ```powershell
-   Get-PnpDevice | Where-Object { $_.InstanceId -match 'VID_09E8' } | Format-Table Status, Class, FriendlyName, InstanceId
+   Get-ChildItem "$env:windir\System32\DriverStore\FileRepository" -Directory -Filter 'akaieieu.inf_*'
    ```
-   Erwartet (Vermutung): ein Gerät „WinUsb Device“ in der Klasse `USBDevice`. Das MIDI-Untergerät `MI_00` verschwindet, weil es der Originaltreiber selbst anlegt. Erscheint stattdessen etwas anderes, nicht weitermachen.
+2. Optional, ohne Änderung: den Dialog aus Schritt 4 einmal öffnen und prüfen, ob „WinUsb Device“ in der Liste steht; dann abbrechen.
+3. Optional: Wiederherstellungspunkt anlegen (Systemsteuerung → System → Computerschutz).
+4. Geräte-Manager → „Akai EIE Pro USB 2.9.64“ → Rechtsklick „Treiber aktualisieren“ → „Auf dem Computer nach Treibern suchen“ → „Aus einer Liste verfügbarer Treiber auswählen“ → Haken bei „Kompatible Hardware anzeigen“ entfernen → Hersteller „WinUsb Device“, Modell „WinUsb Device“ → Warnung bestätigen. Steht „WinUsb Device“ nicht in der Liste (Vermutung: der Dialog zeigt nur Treiber der jetzigen Geräteklasse „USB-Controller“, WinUSB gehört zur Klasse „USB-Geräte“): „Datenträger…“ → `C:\Windows\INF\winusb.inf`.
+5. Prüfen (ohne Adminrechte):
+   ```powershell
+   Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match 'VID_09E8|AKAI_EIE' } | Format-Table Status, Class, FriendlyName, InstanceId
+   ```
+   Erwartet (Vermutung): ein Gerät „WinUsb Device“ in der Klasse `USBDevice`. Die beiden Untergeräte, die der Originaltreiber selbst anlegt (`…MI_00…` für MIDI und `MEDIA\AKAI_EIE_AUDIOADAPTER\…` für Audio), fehlen in dieser Liste; ohne `-PresentOnly` stünden sie mit Status `Unknown` da. Erscheint etwas anderes, nicht weitermachen.
 
 Solange WinUSB gebunden ist, funktioniert das EIE Pro nicht als Soundkarte.
 
@@ -146,17 +156,17 @@ Solange WinUSB gebunden ist, funktioniert das EIE Pro nicht als Soundkarte.
 1. Programm beenden.
 2. Geräte-Manager → „WinUsb Device“ → „Treiber aktualisieren“ → „Aus einer Liste verfügbarer Treiber auswählen“ → „Akai EIE Pro USB 2.9.64“.
 3. Falls er dort nicht steht: „Gerät deinstallieren“ – **ohne** Haken bei „Treibersoftware löschen“ –, dann USB-Kabel ab und wieder an. Windows wählt das Paket mit der genauen Hardware-ID (`USB\VID_09E8&PID_0010`), also wieder den Originaltreiber.
-4. Notlösung, falls beides nicht greift (als Administrator, Name aus Schritt 1 oben):
+4. Notlösung, falls beides nicht greift (als Administrator, Ordner aus Schritt 1 oben; `<Kennung>` hängt vom Rechner ab). Die Kopie in `C:\Windows\INF` reicht dafür nicht, weil dort die `.sys`- und `.cat`-Dateien fehlen:
    ```powershell
-   pnputil /add-driver "$env:windir\INF\oemNN.inf" /install
+   pnputil /add-driver "$env:windir\System32\DriverStore\FileRepository\akaieieu.inf_amd64_<Kennung>\akaieieu.inf" /install
    ```
-5. Prüfen mit demselben `Get-PnpDevice`-Befehl wie oben: „Akai EIE Pro USB 2.9.64“ und „Akai EIE Pro MIDI 2.9.64“ wieder da. Danach in der Systemsteuerung (`mmsys.cpl`) „Testen“: Der Testton muss klingen wie vorher.
+5. Prüfen mit demselben `Get-PnpDevice`-Befehl wie oben: „Akai EIE Pro USB 2.9.64“, „Akai EIE Pro MIDI 2.9.64“ und das Audio-Untergerät (`MEDIA\AKAI_EIE_AUDIOADAPTER\…`) wieder da. Danach in der Systemsteuerung (`mmsys.cpl`) „Testen“: Der Testton muss klingen wie vorher.
 
 ### Was der Mensch freigeben muss
 
 1. **Umbinden** auf WinUSB nach dem Ablauf oben, mit beschriebenem Rückweg.
 2. **`SET_INTERFACE`** auf Setting 1 für beide Schnittstellen (Standardbefehl, im Mitschnitt nicht sichtbar).
-3. **Variante 1** mit möglicherweise zu großen Paketen (bis 156 Byte Stille). Kann entfallen; dann stützt sich „Nein“ zu dieser Variante nur auf Teil 1.
+3. **Variante 1** mit möglicherweise zu großen Paketen (bis 156 Byte Stille) und zu viel Audio für den Puffer des Geräts (48 statt etwa 44,1 Frames pro Millisekunde). Kann entfallen; dann stützt sich „Nein“ zu dieser Variante nur auf Teil 1.
 4. **Werkzeug:** C# mit dem vorhandenen .NET SDK, keine Installation.
 
 ### Reihenfolge
