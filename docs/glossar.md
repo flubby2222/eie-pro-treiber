@@ -4,6 +4,8 @@ Begriffe des Projekts, kurz erklärt. Neue Begriffe kommen beim ersten Auftreten
 
 | Begriff | Bedeutung |
 |---|---|
+| **Alternate Setting** | Alternative Einstellung einer USB-Schnittstelle. Oft hat Setting 0 keine Endpunkte (Gerät ruht) und Setting 1 die Datenkanäle; der Treiber schaltet mit dem Standardbefehl `SET_INTERFACE` um. |
+| **Asynchron (USB-Audio)** | Das Gerät läuft mit eigenem Takt und meldet dem Rechner über eine Rückmeldung (*Feedback*), wie viele Samples es braucht. Gegenstück: der Rechner gibt den Takt vor. |
 | **ASIO** | *Audio Stream Input/Output*, Schnittstelle von Steinberg zwischen Musikprogramm und Audiointerface. Kurze Wege, geringe Latenz. Ein ASIO-Treiber ist eine DLL, die das Programm lädt. |
 | **ASIO-Puffer** | Block von Samples, den das Programm pro Durchgang liefert oder abholt. Kleiner Puffer = geringe Latenz, aber mehr Risiko für Aussetzer. |
 | **Attestation-Signatur** | Signatur eines Treibers über Microsofts Hardware Dev Center: Microsoft prüft automatisch und signiert. Braucht ein kostenpflichtiges EV-Zertifikat und ein Partner-Konto. |
