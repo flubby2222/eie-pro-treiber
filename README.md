@@ -6,9 +6,11 @@ Die offiziellen Treiber sind veraltet: unter Windows 11 laufen sie nicht, unter 
 
 ## Vorgehen
 
-1. **Messen:** USB-Deskriptoren auslesen. Ist das Gerät *class compliant* (USB Audio Class 1/2), reicht womöglich der Windows-eigene Treiber `usbaudio2.sys`.
-2. **Protokoll verstehen:** USB-Verkehr des alten Treibers unter Windows 10 mitschneiden (USBPcap + Wireshark); den Originaltreiber nur gezielt für offene Fragen analysieren (Ghidra).
-3. **Neu schreiben im User-Mode:** Gerät an WinUSB binden, eigener ASIO-Treiber als DLL. Kein Kernel-Treiber, damit keine Microsoft-Signatur nötig ist.
+1. **Messen:** Das Gerät ist nicht *class compliant* (USB-Klasse `0xFF`, herstellerspezifisch); der Windows-eigene Audiotreiber reicht also nicht.
+2. **Protokoll übernehmen und bestätigen:** Das offene Projekt [Ozzy](https://github.com/mischa85/Ozzy) (MIT-Lizenz) unterstützt das EIE Pro bereits unter macOS und Linux und beschreibt sein Protokoll. Wir übernehmen diese Erkenntnisse und bestätigen jede davon mit einem eigenen Mitschnitt des Originaltreibers (USBPcap + Wireshark). Den Originaltreiber analysieren wir nur noch für Lücken. Siehe [Vorarbeit](docs/vorarbeit.md) und [ADR 0003](docs/entscheidungen/0003-ozzy-als-protokollquelle.md).
+3. **Neu schreiben im User-Mode:** Gerät an WinUSB binden, eigener ASIO-Treiber als DLL. Kein Kernel-Treiber, damit keine Microsoft-Signatur nötig ist. Ein erster Versuch klärt, ob WinUSB die isochrone Wiedergabe des EIE Pro schafft.
+
+Dank an Marcel Bierling und alle Mitwirkenden von Ozzy sowie an das Projekt eie-pro-linux – ohne ihre Vorarbeit wäre dieser Treiber ein Vielfaches an Arbeit.
 
 ## Ordner
 
