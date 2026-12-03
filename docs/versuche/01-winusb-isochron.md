@@ -126,7 +126,7 @@ Falls WinUSB doch pro Mikroframe plant: Das Programm muss nicht alle 125 µs auf
 
 ### Abbruch
 
-Das Programm hört sofort auf und sendet nichts mehr, wenn eine Antwort nicht dem Mitschnitt entspricht (Schritte 1, 3, 6) oder ein Steuerbefehl fehlschlägt. Der Mensch bricht ab (Strg+C, notfalls USB-Kabel ziehen), wenn etwas zu hören ist, das nicht Stille ist. Nach einem Abbruch: Gerät aus- und wieder einschalten, Rückweg wie unten.
+Das Programm hört sofort auf und sendet nichts mehr, wenn eine Antwort nicht dem Mitschnitt entspricht (Schritte 1, 3, 6, 7) oder ein Steuerbefehl fehlschlägt. Der Mensch bricht ab (Strg+C, notfalls USB-Kabel ziehen), wenn etwas zu hören ist, das nicht Stille ist. Nach einem Abbruch: Gerät aus- und wieder einschalten, Rückweg wie unten.
 
 ### Umbinden auf WinUSB (macht der Mensch)
 

@@ -40,7 +40,7 @@ dotnet run --project tools\winusb-test -- lauf --variante 0
 | `1` | wie 0, dazu auf `0x02` ein Auftrag mit 576 Byte pro Millisekunde |
 | `2` | wie 0, dazu auf `0x02` ein Auftrag pro Mikroframe mit 60 oder 72 Byte, Länge nach Byte 0 der Rückmeldung |
 
-Abbrechen mit Strg+C (notfalls USB-Kabel ziehen). Das Protokoll landet in `%TEMP%\eie-winusb-test-v<variante>-<zeit>.log`, mit `--log <datei>` woanders. **Protokolle bleiben lokal.**
+Abbrechen mit Strg+C (notfalls USB-Kabel ziehen). Das erste Strg+C beendet geordnet mit Zusammenfassung, ein zweites sofort; nach Ablauf der 10 s beendet schon das erste sofort. Das Protokoll landet in `%TEMP%\eie-winusb-test-v<variante>-<zeit>.log`, mit `--log <datei>` woanders. **Protokolle bleiben lokal.**
 
 ## Was das Programm sendet
 
