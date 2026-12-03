@@ -23,6 +23,8 @@ Begriffe des Projekts, kurz erklärt. Neue Begriffe kommen beim ersten Auftreten
 | **Mitschnitt** | Aufzeichnung des USB-Verkehrs, z. B. mit USBPcap und Wireshark, als `.pcap`-Datei. |
 | **PID / VID** | *Product ID* / *Vendor ID*, die Kennung eines USB-Geräts. EIE Pro: VID `09E8`, PID `0010`. |
 | **Ploytec** | Firma, die den Originaltreiber und vermutlich die USB-Technik des EIE Pro entwickelt hat. |
+| **P/Invoke** | *Platform Invoke*: C#-Code ruft eine Funktion aus einer normalen Windows-DLL (z. B. `winusb.dll`) direkt auf. |
+| **Umbinden** | Windows für ein Gerät einen anderen Treiber zuweisen (z. B. WinUSB statt Originaltreiber), etwa im Geräte-Manager über „Treiber aktualisieren“. Rückgängig auf demselben Weg. |
 | **URB** | *USB Request Block*: ein Auftrag, den ein Treiber an den USB-Stapel von Windows gibt (z. B. 40 isochrone Pakete auf einmal). USBPcap zeichnet URBs auf, nicht die Bits auf der Leitung. |
 | **WDM** | *Windows Driver Model*, hier: der Weg, über den Windows selbst (System-Klänge, Browser) Audio ausgibt. |
 | **WinUSB** | Von Microsoft mitgelieferter, signierter USB-Treiber, über den Programme im User-Mode direkt mit einem Gerät sprechen. |
