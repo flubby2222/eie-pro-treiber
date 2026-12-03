@@ -5,6 +5,7 @@ Alle sichtbaren Änderungen. Format nach [Keep a Changelog](https://keepachangel
 ## Unveröffentlicht
 
 ### Hinzugefügt
+- Versuch 01, Plan für Teil 2: WinUSB am Gerät – gesendete Befehle mit Beleg im Mitschnitt, drei Varianten, Messung, Umbinden und Rückweg zum Originaltreiber (`docs/versuche/01-winusb-isochron.md`).
 - Messung 02: Deskriptoren des EIE Pro und Mitschnitte des Originaltreibers beim Einstecken und bei der Wiedergabe mit 44,1 kHz, Abgleich mit Ozzy (`docs/messung-02-mitschnitte.md`).
 - Werkzeug `tools/mitschnitt-auswerten.ps1`: fasst einen USBPcap-Mitschnitt des EIE Pro zusammen (Steuerbefehle, Paketlängen, Rückmeldung) und prüft, ob die Rückmeldewerte lückenlos als gleitendes Fenster weiterrücken.
 - Projekt angelegt: Ziel, Arbeitsregeln, Entscheidungen 0001 und 0002, Glossar.
