@@ -22,7 +22,7 @@ Quelle: USBTreeView-Bericht, Abschnitt des Geräts `VID_09E8 / PID_0010`, ausgel
 | `bMaxPacketSize0` | 64 | Steuerkanal (Endpunkt 0) |
 | `idVendor` / `idProduct` | `0x09E8` / `0x0010` | wie Messung 01 |
 | `bcdDevice` | `0x0200` | Geräte-Version 2.00 (nicht die Firmware-Version) |
-| `iManufacturer` / `iProduct` / `iSerialNumber` | 1 / 2 / 3 | Texte konnte USBTreeView nicht lesen („String descriptor not found“); Windows kennt den Produktnamen „EIE pro“ aus dem Einstecken. Seriennummer: keine (`NO_SERIAL_NUMBER`). |
+| `iManufacturer` / `iProduct` / `iSerialNumber` | 1 / 2 / 3 | USBTreeView konnte die Texte bei laufendem Treiber nicht lesen („String descriptor not found“). Beim Einstecken liefert das Gerät sie (Mitschnitt A): „Akai Professional, LP“, „EIE pro“, „no serial number“. |
 | `bNumConfigurations` | 1 | |
 
 ### Konfiguration 1
@@ -59,13 +59,48 @@ Ozzys Angaben stehen in der [Vorarbeit](vorarbeit.md).
 | `0x86` bulk IN auf Schnittstelle 1 | **bestätigt** | Endpunkt-Deskriptor oben |
 | `0x83` bulk IN auf Schnittstelle 0 | **bestätigt** | Endpunkt-Deskriptor oben |
 | `0x04` bulk OUT auf Schnittstelle 0 | **bestätigt** | Endpunkt-Deskriptor oben |
-| `0x02`: 12 Byte pro Frame, bei 44,1 kHz 60 oder 72 Byte | **verträglich, nicht gezeigt** | Höchstgröße 156 Byte = 13 Frames à 12 Byte; reicht für 44,1 kHz (6 Frames) und 96 kHz (12 Frames). Die echten Längen zeigt erst Mitschnitt B. |
-| `0x81`: 3 Byte Rückmeldung pro Mikroframe | **abweichend, zu klären** | Laut Deskriptor fragt der Rechner `0x81` nur einmal pro Millisekunde ab (`bInterval` 4), nicht in jedem Mikroframe. Vermutung: 3 Byte pro Abfrage. Mitschnitt B klärt das. |
-| Start mit Herstellerbefehlen `'V'` und `'I'`, Abtastrate per USB-Audio-Klassenbefehl | **nicht gesehen** | braucht Mitschnitt A |
+| `0x02`: 12 Byte pro Frame, Paketlänge schwankt mit der Rückmeldung | **bestätigt bei 48 kHz** | Mitschnitt A: 72 Byte (6 Frames) pro Mikroframe, gelegentlich ein Paket mit 60 Byte (5 Frames). Die 44,1-kHz-Werte (60/72) zeigt erst Mitschnitt B. |
+| `0x81`: 3 Byte Rückmeldung pro Mikroframe | **abweichend** | 3 Byte pro Paket, aber ein Paket pro Millisekunde (`bInterval` 4, Mitschnitt A). Inhalt siehe Teil 2. |
+| Start mit Herstellerbefehlen `'V'` und `'I'`, Abtastrate per USB-Audio-Klassenbefehl | **bestätigt** | Mitschnitt A, Pakete 608–642 |
 
 ## Teil 2: Mitschnitt A – Einstecken und Start
 
-Noch offen.
+**Ablauf:** USB-Kabel ab, Wireshark (als Administrator) auf `USBPcap1` starten, Kabel einstecken, etwa 30 Sekunden warten, stoppen. Keine Wiedergabe, kein Programm offen. Das EIE Pro bekam die Geräteadresse 13. Paketnummern unten beziehen sich auf den lokalen Mitschnitt `a-einstecken.pcapng`. USBPcap zeigt die Anfragen der Treiber (*URBs*), nicht die Bits auf der Leitung.
+
+### Startablauf
+
+Zeit relativ zum Beginn des Mitschnitts. Der Originaltreiber braucht vom ersten Deskriptor bis zum Datenstrom etwa 0,37 Sekunden.
+
+| Paket | Zeit (s) | Anfrage | Antwort | Bedeutung |
+|---|---|---|---|---|
+| 606 | 18,213 | `GET_DESCRIPTOR` Gerät | 18 Byte | Windows liest den Geräte-Deskriptor |
+| 608 | 18,267 | Hersteller, IN: `bmRequestType 0xC0`, `bRequest 0x56` (`'V'`), `wValue 0`, `wIndex 0`, `wLength 16` | 3 Byte `31 01 04` | Firmware-Version abfragen. Vermutung: `01 04` = Version 1.04 (Ozzy nennt Firmware 1.04), Bedeutung von `31` offen. |
+| 610 | 18,267 | wie 608, aber `wLength 5` | 3 Byte `31 01 04` | dieselbe Abfrage noch einmal |
+| 612–619 | 18,267 | `GET_DESCRIPTOR` Texte und Konfiguration | siehe Teil 1 | Windows |
+| 622 | 18,269 | `SET_CONFIGURATION` (bei USBPcap: `SELECT_CONFIGURATION`) | – | Konfiguration 1 mit beiden Schnittstellen auf Setting 1; ein eigenes `SET_INTERFACE` erscheint im Mitschnitt nicht |
+| 624 | 18,335 | Hersteller, IN: `0xC0`, `bRequest 0x49` (`'I'`), `wValue 0`, `wIndex 0`, `wLength 1` | 1 Byte `32` | Zustand lesen |
+| 626 | 18,335 | Klasse, IN: `0xA2`, `bRequest 0x81` (`GET_CUR`), `wValue 0x0100`, `wIndex 0x0000`, `wLength 3` | `80 BB 00` | Abtastrate lesen: 0x00BB80 = **48 000 Hz** |
+| 628–636 | 18,367–18,477 | Klasse, OUT: `0x22`, `bRequest 0x01` (`SET_CUR`), `wValue 0x0100`, `wLength 3`, Daten `80 BB 00` | – | Abtastrate 48 000 Hz setzen, fünfmal im Wechsel an `0x86`, `0x02`, `0x86`, `0x02`, `0x86` (`wIndex`), je etwa 27 ms Abstand |
+| 638 | 18,505 | `GET_CUR` wie 626, aber `wIndex 0x0086` | `80 BB 00` | Abtastrate zurücklesen |
+| 640 | 18,505 | `'I'` lesen wie 624 | 1 Byte `32` | |
+| 642 | 18,505 | Hersteller, OUT: `0x40`, `bRequest 0x49` (`'I'`), `wValue 0x0032`, `wIndex 0`, `wLength 0` | – | gelesenen Wert `0x32` zurückschreiben (Handshake) |
+| 644–647 | 18,582 | Pipe `0x86` abbrechen und zurücksetzen | – | vor dem Start der Aufnahme |
+| ab 648 | 18,582 | Datenstrom auf `0x02`, `0x81`, `0x86` | – | läuft ohne Wiedergabe bis zum Ende des Mitschnitts (46,2 s) |
+
+`SET_CUR` und `GET_CUR` mit `wValue 0x0100` sind Befehle aus der USB-Audio-Klasse („Sampling Frequency Control“ eines Endpunkts), obwohl das Gerät sich als herstellerspezifisch meldet.
+
+### Datenstrom
+
+Gezählt vom ersten bis zum letzten isochronen Paket (27,6 s):
+
+- **`0x02` (Wiedergabe):** 5530 Aufträge des Treibers, jeder mit 40 isochronen Paketen (40 Mikroframes = 5 ms). 5475 Aufträge tragen 40 × 72 Byte = 2880 Byte. 55 Aufträge tragen 2868 Byte: Ein Paket darin hat nur 60 Byte (Beispiel: Paket 695, 25. Paket des Auftrags, Offset 1728 = 24 × 72). Die Audiodaten sind Stille (Nullen). Der Originaltreiber setzt also **die Länge jedes Pakets einzeln** – auch bei 48 kHz, wo rechnerisch genau 6 Frames pro Mikroframe anfallen.
+- **`0x81` (Rückmeldung):** ein Paket mit 3 Byte pro Millisekunde. Fast immer `30 30 30` (0x30 = 48, also 48 Frames pro Millisekunde bei 48 kHz). In 165 Paketen steht an einer der drei Stellen `2F` (47). Vermutung: Jedes Byte zählt die Frames, die das Gerät in einem Zeitabschnitt verbraucht hat; das Gerät läuft also ein wenig langsamer als 48 000 Hz. Die 55 kurzen Pakete auf `0x02` (je ein Frame weniger) passen dazu: 55 Frames in 27,6 s ≈ 2 Frames pro Sekunde, rund 40 ppm. Warum es 165 statt 55 `2F`-Bytes sind, ist offen.
+- **`0x86` (Aufnahme):** etwa 650 Bulk-Aufträge, läuft ebenfalls ohne Programm.
+- **`0x83` (MIDI in):** 5 Aufträge, keine Auswertung.
+
+### Folgerung für unseren Treiber
+
+Auch bei 48 kHz braucht das Gerät gelegentlich ein kürzeres Paket. WinUSB mit gleich langen Paketen reicht also bei keiner Abtastrate; die Frage aus [Versuch 01](versuche/01-winusb-isochron.md) und [ADR 0004](entscheidungen/0004-usb-treiber-fuer-isochrone-wiedergabe.md) bleibt bestehen.
 
 ## Teil 3: Mitschnitt B – Wiedergabe bei 44,1 kHz
 
