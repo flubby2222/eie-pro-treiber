@@ -160,7 +160,7 @@ Solange WinUSB gebunden ist, funktioniert das EIE Pro nicht als Soundkarte.
    ```powershell
    pnputil /add-driver "$env:windir\System32\DriverStore\FileRepository\akaieieu.inf_amd64_<Kennung>\akaieieu.inf" /install
    ```
-5. Prüfen mit demselben `Get-PnpDevice`-Befehl wie oben: „Akai EIE Pro USB 2.9.64“, „Akai EIE Pro MIDI 2.9.64“ und das Audio-Untergerät (`MEDIA\AKAI_EIE_AUDIOADAPTER\…`) wieder da. Danach in der Systemsteuerung (`mmsys.cpl`) „Testen“: Der Testton muss klingen wie vorher.
+5. Prüfen mit demselben `Get-PnpDevice`-Befehl wie oben: „Akai EIE Pro USB 2.9.64“, „Akai EIE Pro MIDI 2.9.64“ und „Akai EIE Pro Audio - WDM 2.9.64“ (`MEDIA\AKAI_EIE_AUDIOADAPTER\…`) wieder da. Danach in der Systemsteuerung (`mmsys.cpl`) „Testen“: Der Testton muss klingen wie vorher.
 
 ### Was der Mensch freigeben muss
 
