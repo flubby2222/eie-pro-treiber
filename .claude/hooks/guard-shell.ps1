@@ -66,14 +66,14 @@ if ($bare -match '(?i)\bgh\s+repo\s+edit\b[^|;&\r\n]*--visibility') {
 
 # --- 2. Nothing foreign or private leaves this machine ------------------------
 
-$forbiddenFile = '(?i)(^|/)(original|ghidra)/|\.(sys|cat|exe|msi|dll|pdb|pcap|pcapng|gpr)$|\.rep/'
+$forbiddenFile = '(?i)(^|/)(original|ghidra)/|\.(sys|cat|exe|msi|dll|pdb|pcap|pcapng|gpr|pdf)$|\.rep/'
 $privatePath = '(?i)\b[a-z]:[\\/]+users[\\/]+[^\\/<\s"'']+'
 $mailAddress = '(?i)\b[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\b'
 
 function Test-Outgoing([string[]]$files, [string]$diff, [string]$what) {
     $bad = @($files | Where-Object { $_ -match $forbiddenFile })
     if ($bad.Count -gt 0) {
-        Block ("Blocked: $what contains original driver files, binaries or raw captures (ADR 0001, never published):`n  " + ($bad -join "`n  ") + "`nUnstage them (git restore --staged <file>) and keep them in original/ or messungen/ locally.")
+        Block ("Blocked: $what contains original driver files, binaries, raw captures or PDFs such as service manuals (ADR 0001, never published):`n  " + ($bad -join "`n  ") + "`nUnstage them (git restore --staged <file>) and keep them in original/ or messungen/ locally.")
     }
     $added = @($diff -split "`n" | Where-Object { $_ -match '^\+' -and $_ -notmatch '^\+\+\+ ' })
     $paths = @($added | Where-Object { $_ -match $privatePath })

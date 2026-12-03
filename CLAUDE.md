@@ -26,8 +26,12 @@ Mehrere dieser Regeln erzwingen Hooks in [.claude/hooks/](.claude/hooks/). Block
 
 ## Reverse Engineering (verbindlich)
 
-- **Messen vor Raten:** Jede Aussage über das Geräteprotokoll verweist auf eine Messung in `messungen/` oder eine Fundstelle im Originaltreiber (Datei + Adresse). Vermutungen sind als solche markiert.
-- **Kein fremder Code im Repo:** Originaltreiber, Installer und Ghidra-Projekte liegen nur lokal in `original/` (von Git ausgeschlossen). Dekompilat nie wörtlich übernehmen; Erkenntnisse in eigenen Worten in `docs/protokoll.md`. Zweck ist allein Interoperabilität ([ADR 0001](docs/entscheidungen/0001-projektgrundlagen.md)).
+- **Messen vor Raten:** Jede Aussage über das Geräteprotokoll verweist auf eine Messung in `messungen/`, eine Fundstelle im Originaltreiber (Datei + Adresse) oder eine Stelle bei Ozzy (Datei im Ozzy-Repository). Angaben aus Ozzy tragen die Markierung „laut Ozzy“, bis ein eigener Mitschnitt sie bestätigt; erst dann baut Code darauf auf ([ADR 0003](docs/entscheidungen/0003-ozzy-als-protokollquelle.md)). Vermutungen sind als solche markiert.
+- **Fremder Code im Repo – nur mit passender Lizenz:**
+  - **Dekompilat nie.** Originaltreiber, Installer und Ghidra-Projekte liegen nur lokal in `original/` (von Git ausgeschlossen). Erkenntnisse in eigenen Worten in `docs/protokoll.md`. Zweck ist allein Interoperabilität ([ADR 0001](docs/entscheidungen/0001-projektgrundlagen.md)).
+  - **Ozzy (MIT) erlaubt,** mit Ozzys Lizenzhinweis in der Datei und einem Eintrag in `THIRD_PARTY.md`.
+  - **GPL-2.0-Code (z. B. eie-pro-linux) nie**, nur Fakten mit Quellenangabe.
+- **Vertrauliche Herstellerunterlagen** (z. B. Service-Manuals mit Vertraulichkeitsvermerk) bleiben lokal in `original/`. Ins Repo kommen Fakten daraus nur, wenn sie auch anders belegt sind (Mitschnitt, Foto der Platine, öffentliches Datenblatt).
 - **Mitschnitte filtern:** Ins Repo kommen nur kurze, auf das EIE Pro gefilterte Ausschnitte mit Beschreibung; rohe `.pcap`-Dateien bleiben lokal (können andere Geräte am selben Bus enthalten).
 - **Gerät schonen:** Nichts an Firmware oder Gerätespeicher schreiben und keine unbekannten Steuerbefehle senden ohne ausdrückliches Okay des Menschen. Neue Befehle an das Gerät erst, wenn sie im Mitschnitt des Originaltreibers genau so vorkommen.
 - **Keine Downloads und Installationen ohne Rückfrage** (Treiber, Werkzeuge, Pakete, SDKs).

@@ -8,4 +8,5 @@ Alle sichtbaren Änderungen. Format nach [Keep a Changelog](https://keepachangel
 - Projekt angelegt: Ziel, Arbeitsregeln, Entscheidungen 0001 und 0002, Glossar.
 - Erste Gerätemessung: USB-Kennung und installierter Originaltreiber.
 - Lizenz GPL-3.0.
+- Arbeitsregeln an Entscheidung 0003 angepasst: Ozzy als Quelle, Regeln für fremden Code und vertrauliche Herstellerunterlagen; PDF-Dateien werden beim Commit abgewiesen.
 - Übersicht der Vorarbeit anderer Projekte (`docs/vorarbeit.md`) und Entscheidung 0003: Ozzy als Protokollquelle.
