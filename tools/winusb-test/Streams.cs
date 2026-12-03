@@ -23,6 +23,8 @@ internal sealed class Stats
     /// <summary>Frames per millisecond from byte 0 of the latest feedback packet.</summary>
     public volatile int Frames = LengthPlan.DefaultFramesPerMillisecond;
 
+    public void UsbStatus(string what, int status) => Errors.AddOrUpdate($"{what}: USBD_STATUS 0x{status:X8}", 1, (_, n) => n + 1);
+
     public void Error(string what, int code) => Errors.AddOrUpdate($"{what}: {new Win32Exception(code).Message} ({code})", 1, (_, n) => n + 1);
 }
 
@@ -33,6 +35,9 @@ internal sealed unsafe class OverlappedSlot : IDisposable
     private readonly NativeOverlapped* overlapped = (NativeOverlapped*)NativeMemory.AllocZeroed((nuint)sizeof(NativeOverlapped));
 
     public bool Pending { get; set; }
+
+    /// <summary>The transfer in this slot was submitted with ContinueStream = true.</summary>
+    public bool Continued { get; set; }
 
     public IntPtr Pointer => (IntPtr)overlapped;
 
@@ -95,6 +100,11 @@ internal abstract unsafe class IsoRing : IDisposable
     /// <summary>Starts the transfer of one slot; returns false and sets the last error on failure.</summary>
     protected abstract bool Submit(int slot, IntPtr overlapped);
 
+    /// <summary>Called after WinUSB accepted the transfer of one slot.</summary>
+    protected virtual void Accepted(int slot)
+    {
+    }
+
     /// <summary>Handles a finished transfer of one slot.</summary>
     protected abstract void Completed(int slot, uint transferred);
 
@@ -129,6 +139,11 @@ internal abstract unsafe class IsoRing : IDisposable
                     }
                     else
                     {
+                        if (slot.Continued)
+                        {
+                            NoteContinueStreamFailure("beim Abschluss", error);
+                        }
+
                         Fail("Auftrag fertig", error);
                     }
                 }
@@ -154,28 +169,34 @@ internal abstract unsafe class IsoRing : IDisposable
 
     private void Start(int slot)
     {
-        if (Submit(slot, slots[slot].Prepare()))
+        bool continued = ContinueStream;
+        bool ok = Submit(slot, slots[slot].Prepare());
+        int error = ok ? 0 : Marshal.GetLastPInvokeError();
+        if (ok || error == Native.ErrorIoPending)
         {
             slots[slot].Pending = true;
+            slots[slot].Continued = continued;
             ContinueStream = true;
+            Accepted(slot);
             return;
         }
 
-        int error = Marshal.GetLastPInvokeError();
-        if (error == Native.ErrorIoPending)
+        if (continued)
         {
-            slots[slot].Pending = true;
-            ContinueStream = true;
-            return;
-        }
-
-        if (ContinueStream && Stats.FirstContinueStreamFailure is null && this is IsoWriter)
-        {
-            Stats.FirstContinueStreamFailure = $"{DateTime.Now:HH:mm:ss.fff}, Auftrag {Stats.WritesSubmitted}: {new Win32Exception(error).Message} ({error})";
+            NoteContinueStreamFailure("beim Abgeben", error);
         }
 
         Fail("Auftrag abgeben", error);
         Thread.Sleep(1);
+    }
+
+    private void NoteContinueStreamFailure(string when, int error)
+    {
+        if (this is IsoWriter && Stats.FirstContinueStreamFailure is null)
+        {
+            Stats.FirstContinueStreamFailure =
+                $"{DateTime.Now:HH:mm:ss.fff} {when}, nach {Stats.WritesSubmitted} angenommenen Aufträgen: {new Win32Exception(error).Message} ({error})";
+        }
     }
 
     private void Fail(string what, int error)
@@ -243,7 +264,7 @@ internal sealed unsafe class FeedbackReader : IsoRing
             Native.IsoPacketDescriptor d = descriptors[slot * PacketsPerTransfer + p];
             if (d.Status != 0)
             {
-                Stats.Error("0x81 Paketstatus", d.Status);
+                Stats.UsbStatus("0x81 Paketstatus", d.Status);
                 continue;
             }
 
@@ -292,6 +313,7 @@ internal sealed class IsoWriter : IsoRing
     private readonly int variant;
     private int[] plan = LengthPlan.PacketLengths(LengthPlan.DefaultFramesPerMillisecond);
     private long position;
+    private int length;
 
     public IsoWriter(Log log, Stats stats, Device device, int variant)
         : base(log, stats, device.Interface0, Commands.IsoOutPipe,
@@ -305,7 +327,9 @@ internal sealed class IsoWriter : IsoRing
 
     protected override bool Submit(int slot, IntPtr overlapped)
     {
-        int length = SlotSize;
+        // The microframe position only moves on when WinUSB accepts the transfer
+        // (see Accepted), so a rejected transfer does not shift the length pattern.
+        length = SlotSize;
         if (variant == 2)
         {
             int microframe = (int)(position % LengthPlan.MicroframesPerMillisecond);
@@ -317,10 +341,14 @@ internal sealed class IsoWriter : IsoRing
             length = plan[microframe];
         }
 
+        return Native.WinUsb_WriteIsochPipeAsap(BufferHandle, (uint)(slot * SlotSize), (uint)length, ContinueStream, overlapped);
+    }
+
+    protected override void Accepted(int slot)
+    {
         position++;
         Interlocked.Increment(ref Stats.WritesSubmitted);
         Stats.WritesByLength.AddOrUpdate(length, 1, (_, n) => n + 1);
-        return Native.WinUsb_WriteIsochPipeAsap(BufferHandle, (uint)(slot * SlotSize), (uint)length, ContinueStream, overlapped);
     }
 
     protected override void Completed(int slot, uint transferred)

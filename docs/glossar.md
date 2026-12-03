@@ -21,9 +21,9 @@ Begriffe des Projekts, kurz erklärt. Neue Begriffe kommen beim ersten Auftreten
 | **Bulk-Übertragung** | USB-Übertragungsart ohne festen Takt, mit Wiederholung bei Fehlern. Manche Audiogeräte (auch von Ploytec) nutzen sie statt isochron. |
 | **Kernel-Mode / User-Mode** | Kernel: Teil von Windows mit vollen Rechten, Fehler bringen das System zum Absturz, Treiber brauchen eine Signatur. User: normale Programme, abgeschottet. |
 | **Mitschnitt** | Aufzeichnung des USB-Verkehrs, z. B. mit USBPcap und Wireshark, als `.pcap`-Datei. |
+| **Overlapped (überlappte Ein-/Ausgabe)** | Ein Auftrag an Windows kehrt sofort zurück und läuft im Hintergrund weiter; ein Ereignis meldet, wann er fertig ist. So kann ein Programm viele USB-Aufträge gleichzeitig in der Warteschlange halten. |
 | **PID / VID** | *Product ID* / *Vendor ID*, die Kennung eines USB-Geräts. EIE Pro: VID `09E8`, PID `0010`. |
 | **Ploytec** | Firma, die den Originaltreiber und vermutlich die USB-Technik des EIE Pro entwickelt hat. |
-| **Overlapped (überlappte Ein-/Ausgabe)** | Ein Auftrag an Windows kehrt sofort zurück und läuft im Hintergrund weiter; ein Ereignis meldet, wann er fertig ist. So kann ein Programm viele USB-Aufträge gleichzeitig in der Warteschlange halten. |
 | **P/Invoke** | *Platform Invoke*: C#-Code ruft eine Funktion aus einer normalen Windows-DLL (z. B. `winusb.dll`) direkt auf. |
 | **Umbinden** | Windows für ein Gerät einen anderen Treiber zuweisen (z. B. WinUSB statt Originaltreiber), etwa im Geräte-Manager über „Treiber aktualisieren“. Rückgängig auf demselben Weg. |
 | **URB** | *USB Request Block*: ein Auftrag, den ein Treiber an den USB-Stapel von Windows gibt (z. B. 40 isochrone Pakete auf einmal). USBPcap zeichnet URBs auf, nicht die Bits auf der Leitung. |

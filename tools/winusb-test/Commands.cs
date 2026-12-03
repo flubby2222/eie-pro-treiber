@@ -93,8 +93,6 @@ public sealed record ControlStep(int Number, ControlCommand Command) : Step(Numb
 /// <summary>SET_INTERFACE to alternate setting 1 on both interfaces. Not in the capture; needs its own approval.</summary>
 public sealed record SelectAlternateSettingsStep(int Number) : Step(Number);
 
-public sealed record PauseStep(int Number, int Milliseconds) : Step(Number);
-
 /// <summary>WinUsb_AbortPipe, then WinUsb_ResetPipe on 0x86 (A 644-647, B 99047-99050).</summary>
 public sealed record ResetBulkInPipeStep(int Number) : Step(Number);
 
@@ -108,9 +106,6 @@ public static class Commands
     public const byte FeedbackPipe = 0x81;
     public const byte BulkInPipe = 0x86;
 
-    /// <summary>Gap between the SET_CUR transfers in capture B (about 27 ms).</summary>
-    public const int SetRatePauseMilliseconds = 27;
-
     private static readonly byte[] Rate44100 = [0x44, 0xAC, 0x00];
 
     public static readonly ControlCommand ReadVersion = new(
@@ -122,7 +117,7 @@ public static class Commands
     public static readonly ControlCommand GetRate = new(
         "GET_CUR Abtastrate", 0xA2, 0x81, 0x0100, 0x0000, 3, [], null, Target.Interface0, "A 626, B 98729");
 
-    /// <summary>Seven SET_CUR transfers, alternating 0x86 and 0x02 (B 98733-99035).</summary>
+    /// <summary>Seven SET_CUR transfers, alternating 0x86 and 0x02, back to back (B 98733-99035).</summary>
     public static readonly IReadOnlyList<ControlCommand> SetRateSequence =
     [
         SetRate(BulkInPipe, "B 98733"),
@@ -164,14 +159,12 @@ public static class Commands
             new ControlStep(4, GetRate),
         };
 
-        for (int i = 0; i < SetRateSequence.Count; i++)
+        // In capture B each SET_CUR takes about 27 ms until the device answers, and the
+        // next one follows at once (e.g. 98733 at 90.7058 s, done 98788 at 90.7332 s).
+        // The transfers here are synchronous, so no extra pause is needed.
+        foreach (ControlCommand setRate in SetRateSequence)
         {
-            if (i > 0)
-            {
-                steps.Add(new PauseStep(5, SetRatePauseMilliseconds));
-            }
-
-            steps.Add(new ControlStep(5, SetRateSequence[i]));
+            steps.Add(new ControlStep(5, setRate));
         }
 
         steps.Add(new ControlStep(6, GetRateAt86));

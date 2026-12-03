@@ -48,11 +48,6 @@ public class CommandsTests
         var expected = new List<string> { "1 'V' lesen", "2 SET_INTERFACE", "3 'I' lesen", "4 GET_CUR Abtastrate" };
         for (int i = 0; i < 7; i++)
         {
-            if (i > 0)
-            {
-                expected.Add("5 Pause 27");
-            }
-
             expected.Add($"5 SET_CUR Abtastrate an 0x{(i % 2 == 0 ? 0x86 : 0x02):X2}");
         }
 
@@ -62,7 +57,6 @@ public class CommandsTests
         {
             ControlStep c => $"{c.Number} {c.Command.Name}",
             SelectAlternateSettingsStep a => $"{a.Number} SET_INTERFACE",
-            PauseStep p => $"{p.Number} Pause {p.Milliseconds}",
             ResetBulkInPipeStep r => $"{r.Number} Pipe 0x86 zurücksetzen",
             _ => "?",
         });
@@ -113,5 +107,53 @@ public class CommandsTests
     {
         Assert.True(Commands.GetRate.Accepts([0x80, 0xBB, 0x00]));
         Assert.True(Commands.GetRate.Accepts([]));
+    }
+
+    // One row per control transfer of the start sequence, as in capture B
+    // (checked with tshark in the review of PR #15): step, packet, bmRequestType,
+    // bRequest, wValue, wIndex, wLength, data, expected response ("" = only logged), handle.
+    public static TheoryData<int, string, byte, byte, ushort, ushort, ushort, string, string?, Target> CaptureRows => new()
+    {
+        { 1, "B 98613", 0xC0, 0x56, 0x0000, 0x0000, 16, "", "31 01 04", Target.Interface0 },
+        { 3, "B 98727", 0xC0, 0x49, 0x0000, 0x0000, 1, "", "32", Target.Interface0 },
+        { 4, "B 98729", 0xA2, 0x81, 0x0100, 0x0000, 3, "", null, Target.Interface0 },
+        { 5, "B 98733", 0x22, 0x01, 0x0100, 0x0086, 3, "44 AC 00", null, Target.Interface1 },
+        { 5, "B 98789", 0x22, 0x01, 0x0100, 0x0002, 3, "44 AC 00", null, Target.Interface0 },
+        { 5, "B 98851", 0x22, 0x01, 0x0100, 0x0086, 3, "44 AC 00", null, Target.Interface1 },
+        { 5, "B 98907", 0x22, 0x01, 0x0100, 0x0002, 3, "44 AC 00", null, Target.Interface0 },
+        { 5, "B 98963", 0x22, 0x01, 0x0100, 0x0086, 3, "44 AC 00", null, Target.Interface1 },
+        { 5, "B 99011", 0x22, 0x01, 0x0100, 0x0002, 3, "44 AC 00", null, Target.Interface0 },
+        { 5, "B 99035", 0x22, 0x01, 0x0100, 0x0086, 3, "44 AC 00", null, Target.Interface1 },
+        { 6, "B 99041", 0xA2, 0x81, 0x0100, 0x0086, 3, "", "44 AC 00", Target.Interface1 },
+        { 7, "B 99043", 0xC0, 0x49, 0x0000, 0x0000, 1, "", "32", Target.Interface0 },
+        { 7, "B 99045", 0x40, 0x49, 0x0032, 0x0000, 0, "", null, Target.Interface0 },
+    };
+
+    [Fact]
+    public void EveryControlTransferHasExactlyOneCaptureRow()
+    {
+        var controls = Commands.StartSequence.OfType<ControlStep>().ToList();
+        Assert.Equal(CaptureRows.Count(), controls.Count);
+    }
+
+    [Theory]
+    [MemberData(nameof(CaptureRows))]
+    public void ControlTransferMatchesCaptureRow(
+        int step, string packet, byte requestType, byte request, ushort value, ushort index, ushort length,
+        string data, string? expected, Target target)
+    {
+        var rows = CaptureRows.Select(r => (string)r[1]).ToList();
+        ControlStep c = Commands.StartSequence.OfType<ControlStep>().ElementAt(rows.IndexOf(packet));
+
+        Assert.Equal(step, c.Number);
+        Assert.Contains(packet, c.Command.Source);
+        Assert.Equal(requestType, c.Command.RequestType);
+        Assert.Equal(request, c.Command.Request);
+        Assert.Equal(value, c.Command.Value);
+        Assert.Equal(index, c.Command.Index);
+        Assert.Equal(length, c.Command.Length);
+        Assert.Equal(data, ControlCommand.Hex(c.Command.Data));
+        Assert.Equal(expected, c.Command.ExpectedResponse is null ? null : ControlCommand.Hex(c.Command.ExpectedResponse));
+        Assert.Equal(target, c.Command.Target);
     }
 }

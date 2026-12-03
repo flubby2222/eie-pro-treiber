@@ -81,7 +81,7 @@ Die Reihenfolge folgt dem Neustart in Mitschnitt B (Pakete 98611–99050), weil 
 | 2 | `SET_INTERFACE` Schnittstelle 0 und 1 auf Setting 1 | Standardbefehl `bRequest 11`, über `WinUsb_SetCurrentAlternateSetting` | **nicht im Mitschnitt**, siehe unten | braucht eigenes Okay |
 | 3 | `'I'` lesen | `0xC0`, `bRequest 0x49`, `wLength 1` | A 624, B 98727 | Antwort muss `32` sein, sonst Abbruch |
 | 4 | `GET_CUR` Abtastrate | `0xA2`, `bRequest 0x81`, `wValue 0x0100`, `wIndex 0`, `wLength 3` | A 626, B 98729 | Antwort nur protokollieren |
-| 5 | `SET_CUR` Abtastrate, siebenmal | `0x22`, `bRequest 0x01`, `wValue 0x0100`, Daten `44 AC 00`, `wIndex` im Wechsel `0x86`, `0x02`, … (viermal `0x86`, dreimal `0x02`), je etwa 27 ms Pause | B 98733–99035 | genau wie im Mitschnitt |
+| 5 | `SET_CUR` Abtastrate, siebenmal | `0x22`, `bRequest 0x01`, `wValue 0x0100`, Daten `44 AC 00`, `wIndex` im Wechsel `0x86`, `0x02`, … (viermal `0x86`, dreimal `0x02`), jeder Befehl dauert etwa 27 ms, der nächste folgt sofort (keine Pause) | B 98733–99035 | genau wie im Mitschnitt |
 | 6 | `GET_CUR` an `0x86` | wie Schritt 4, aber `wIndex 0x0086` | B 99041 | Antwort muss `44 AC 00` sein, sonst Abbruch |
 | 7 | `'I'` lesen, dann `'I'` schreiben | lesen wie Schritt 3; schreiben `0x40`, `bRequest 0x49`, `wValue 0x0032`, `wLength 0` | B 99043, 99045 | geschrieben wird nur, wenn gelesen `32` kam |
 | 8 | Pipe `0x86` abbrechen, dann zurücksetzen | `WinUsb_AbortPipe`, dann `WinUsb_ResetPipe` | A 644–647, B 99047–99050 (URB-Funktionen `0x0002` und `0x001E`) | Abbrechen wirkt nur auf dem Rechner; Zurücksetzen ist auf dem Bus ein Standardbefehl (`CLEAR_FEATURE`), Vermutung |

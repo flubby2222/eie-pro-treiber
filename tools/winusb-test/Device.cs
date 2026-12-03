@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 namespace EiePro.WinUsbTest;
 
 /// <summary>The EIE Pro opened through WinUSB: one handle per interface.</summary>
-internal sealed unsafe class Device : IDisposable
+internal sealed unsafe class Device : IDeviceControl, IDisposable
 {
     private const string HardwareIdPart = "vid_09e8&pid_0010";
 
@@ -121,10 +121,10 @@ internal sealed unsafe class Device : IDisposable
         Check(Native.WinUsb_SetCurrentAlternateSetting(Interface1, 1), "WinUsb_SetCurrentAlternateSetting (Schnittstelle 1)");
     }
 
-    public void AbortAndResetPipe(IntPtr handle, byte pipe)
+    public void AbortAndResetBulkInPipe()
     {
-        Check(Native.WinUsb_AbortPipe(handle, pipe), $"WinUsb_AbortPipe 0x{pipe:X2}");
-        Check(Native.WinUsb_ResetPipe(handle, pipe), $"WinUsb_ResetPipe 0x{pipe:X2}");
+        Check(Native.WinUsb_AbortPipe(Interface1, Commands.BulkInPipe), "WinUsb_AbortPipe 0x86");
+        Check(Native.WinUsb_ResetPipe(Interface1, Commands.BulkInPipe), "WinUsb_ResetPipe 0x86");
     }
 
     public void SetTimeout(IntPtr handle, byte pipe, uint milliseconds) =>

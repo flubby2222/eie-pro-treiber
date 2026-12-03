@@ -53,11 +53,12 @@ Auf `0x02` gehen nur Nullen (Stille). `0x83` (MIDI) wird nicht gelesen. Am Ende 
 | Datei | Inhalt |
 |---|---|
 | [`LengthPlan.cs`](LengthPlan.cs) | Reine Regel: Frames pro Millisekunde → acht Paketlängen; Rückmeldung → Frames. Getestet gegen die Auszählung aus Mitschnitt B. |
-| [`Commands.cs`](Commands.cs) | Feste Befehlstabelle und Startfolge. Getestet gegen die Werte aus Messung 02. |
+| [`Commands.cs`](Commands.cs) | Feste Befehlstabelle und Startfolge. Jeder Steuerbefehl wird Zeile für Zeile gegen Mitschnitt B getestet (Setup-Bytes, Daten, erwartete Antwort, Handle). |
+| [`StartSequenceRunner.cs`](StartSequenceRunner.cs) | Arbeitet die Startfolge ab und bricht bei abweichender Antwort, Fehler oder Strg+C sofort ab. Getestet mit einem nachgebildeten Gerät. |
 | [`Device.cs`](Device.cs) | Gerät finden (Geräteschnittstelle aus `winusb.inf`), öffnen, Steuerbefehle senden. |
 | [`Streams.cs`](Streams.cs) | Isochrone Aufträge im Ring (`0x81` lesen, `0x02` schreiben) und Bulk-Lesen auf `0x86`. |
 | [`Native.cs`](Native.cs) | *P/Invoke*-Deklarationen für `winusb.dll`. |
-| [`tests/`](tests/) | xUnit-Tests für Längenplan und Befehlstabelle. |
+| [`tests/`](tests/) | xUnit-Tests für Längenplan, Befehlstabelle und Abbruch der Startfolge. |
 
 ## Grenzen (bekannt)
 

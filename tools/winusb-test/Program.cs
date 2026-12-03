@@ -51,7 +51,6 @@ static void PrintPlan()
             ControlStep c => $"  {c.Number}. {c.Command} über {c.Command.Target}" +
                              (c.Command.ExpectedResponse is { } e ? $", erwartet {ControlCommand.Hex(e)}" : string.Empty),
             SelectAlternateSettingsStep s => $"  {s.Number}. SET_INTERFACE Setting 1 an Schnittstelle 0 und 1 (nicht im Mitschnitt)",
-            PauseStep p => $"  {p.Number}. Pause {p.Milliseconds} ms",
             ResetBulkInPipeStep r => $"  {r.Number}. WinUsb_AbortPipe und WinUsb_ResetPipe an 0x86",
             _ => throw new UnreachableException(),
         });
@@ -71,7 +70,8 @@ static int Run(int variant, string logPath)
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) =>
     {
-        e.Cancel = true;
+        // A second Ctrl+C ends the process at once.
+        e.Cancel = !cancel.IsCancellationRequested;
         log.Line("Strg+C: Abbruch.");
         cancel.Cancel();
     };
@@ -82,7 +82,7 @@ static int Run(int variant, string logPath)
         string path = Device.FindPath();
         log.Line($"Gerät: {path}");
         using Device device = Device.Open(path);
-        if (!RunStartSequence(device, log, cancel.Token))
+        if (!new StartSequenceRunner(device, log.Line).Run(Commands.StartSequence, cancel.Token))
         {
             log.Line("Startfolge abgebrochen, es wird nichts mehr gesendet. Gerät aus- und wieder einschalten.");
             return 1;
@@ -94,46 +94,9 @@ static int Run(int variant, string logPath)
     catch (Exception e)
     {
         log.Line($"Abbruch: {e.Message}");
+        log.Line("Es wird nichts mehr gesendet. Gerät aus- und wieder einschalten.");
         return 1;
     }
-}
-
-static bool RunStartSequence(Device device, Log log, CancellationToken token)
-{
-    foreach (Step step in Commands.StartSequence)
-    {
-        if (token.IsCancellationRequested)
-        {
-            return false;
-        }
-
-        switch (step)
-        {
-            case ControlStep c:
-                byte[] response = device.Send(c.Command);
-                log.Line($"Schritt {c.Number}: {c.Command}" + (c.Command.IsIn ? $" -> {ControlCommand.Hex(response)}" : string.Empty));
-                if (!c.Command.Accepts(response))
-                {
-                    log.Line($"Antwort weicht vom Mitschnitt ab, erwartet {ControlCommand.Hex(c.Command.ExpectedResponse!)}.");
-                    return false;
-                }
-
-                break;
-            case SelectAlternateSettingsStep s:
-                device.SelectAlternateSetting1();
-                log.Line($"Schritt {s.Number}: Setting 1 an Schnittstelle 0 und 1 gewählt.");
-                break;
-            case PauseStep p:
-                Thread.Sleep(p.Milliseconds);
-                break;
-            case ResetBulkInPipeStep r:
-                device.AbortAndResetPipe(device.Interface1, Commands.BulkInPipe);
-                log.Line($"Schritt {r.Number}: 0x86 abgebrochen und zurückgesetzt.");
-                break;
-        }
-    }
-
-    return true;
 }
 
 static void Stream(Device device, Log log, int variant, CancellationTokenSource cancel)
@@ -172,10 +135,10 @@ static void Stream(Device device, Log log, int variant, CancellationTokenSource 
     log.Line($"0x86: {stats.BulkTransfers} Aufträge, {stats.BulkBytes} Byte, {stats.BulkTimeouts} Zeitüberschreitungen.");
     if (writer is not null)
     {
-        log.Line($"0x02: {stats.WritesSubmitted} Aufträge abgegeben, {stats.WritesCompleted} fertig, {stats.WriteBytes} Byte.");
+        log.Line($"0x02: {stats.WritesSubmitted} Aufträge angenommen, {stats.WritesCompleted} fertig, {stats.WriteBytes} Byte.");
         foreach (var (length, count) in stats.WritesByLength.OrderBy(kv => kv.Key))
         {
-            log.Line($"  Länge {length}: {count}-mal abgegeben");
+            log.Line($"  Länge {length}: {count}-mal angenommen");
         }
 
         log.Line($"Erstes Fehlschlagen von ContinueStream: {stats.FirstContinueStreamFailure ?? "keins"}");
