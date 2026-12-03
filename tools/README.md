@@ -4,4 +4,5 @@ Wiederkehrende Hilfsskripte (messen, filtern, umwandeln, Treiber umschalten). Re
 
 | Skript | Zweck |
 |---|---|
-| – | noch keine |
+| [`mitschnitt-auswerten.ps1`](mitschnitt-auswerten.ps1) | USBPcap-Mitschnitt des EIE Pro zusammenfassen (Steuerbefehle, Paketlängen, Rückmeldung) |
+| [`winusb-test/`](winusb-test/) | Testprogramm für Versuch 01, Teil 2: Startfolge und isochrone Wiedergabe über WinUSB (C#, mit Tests) |
