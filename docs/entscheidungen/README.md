@@ -13,3 +13,4 @@ Entscheidungen werden nicht gelöscht. Ändert sich etwas, kommt eine neue Notiz
 |---|---|---|
 | [0001](0001-projektgrundlagen.md) | Projektgrundlagen | angenommen |
 | [0002](0002-user-mode-statt-kernel.md) | User-Mode statt Kernel-Treiber | angenommen |
+| [0003](0003-ozzy-als-protokollquelle.md) | Ozzy als Protokollquelle | angenommen |
