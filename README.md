@@ -23,3 +23,9 @@ Die offiziellen Treiber sind veraltet: unter Windows 11 laufen sie nicht, unter 
 Die Analyse dient der Interoperabilität (Art. 6 Richtlinie 2009/24/EG, § 69e UrhG). Originaltreiber und dekompilierter Code werden **nicht** ins Repository aufgenommen – nur eigene Beschreibungen und eigener Code.
 
 Dieses Projekt steht in keiner Verbindung zu Akai Professional oder inMusic.
+
+## Lizenz
+
+Eigener Code und eigene Doku stehen unter der [GNU General Public License v3.0](LICENSE). Wer den Treiber weitergibt oder verändert weitergibt, muss den Quellcode mitliefern – damit das Gerät dauerhaft nutzbar bleibt.
+
+Mitmachen ist willkommen, besonders mit eigenen Mitschnitten und Testberichten von EIE-Pro-Besitzern.

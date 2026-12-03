@@ -7,3 +7,4 @@ Alle sichtbaren Änderungen. Format nach [Keep a Changelog](https://keepachangel
 ### Hinzugefügt
 - Projekt angelegt: Ziel, Arbeitsregeln, Entscheidungen 0001 und 0002, Glossar.
 - Erste Gerätemessung: USB-Kennung und installierter Originaltreiber.
+- Lizenz GPL-3.0.
