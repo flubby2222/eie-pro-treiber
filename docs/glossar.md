@@ -6,10 +6,13 @@ Begriffe des Projekts, kurz erklärt. Neue Begriffe kommen beim ersten Auftreten
 |---|---|
 | **ASIO** | *Audio Stream Input/Output*, Schnittstelle von Steinberg zwischen Musikprogramm und Audiointerface. Kurze Wege, geringe Latenz. Ein ASIO-Treiber ist eine DLL, die das Programm lädt. |
 | **ASIO-Puffer** | Block von Samples, den das Programm pro Durchgang liefert oder abholt. Kleiner Puffer = geringe Latenz, aber mehr Risiko für Aussetzer. |
+| **Attestation-Signatur** | Signatur eines Treibers über Microsofts Hardware Dev Center: Microsoft prüft automatisch und signiert. Braucht ein kostenpflichtiges EV-Zertifikat und ein Partner-Konto. |
 | **Class compliant** | Gerät folgt einer USB-Standardklasse (z. B. USB Audio Class 1/2) und läuft mit dem Treiber des Betriebssystems. Das EIE Pro ist es **nicht**. |
+| **Cross-Signing** | Altes Verfahren, bei dem Hersteller Treiber mit eigenem Zertifikat signierten, ohne Prüfung durch Microsoft. Windows 11 ab 24H2 entzieht solchen Treibern seit 2026 das Vertrauen (ADR 0004). |
 | **Deskriptor** | Selbstbeschreibung eines USB-Geräts: Hersteller, Produkt, Klasse, Schnittstellen, Endpunkte. Wird beim Einstecken abgefragt. |
 | **Dekompilieren** | Aus Maschinencode wieder lesbaren (Pseudo-)Code machen, z. B. mit Ghidra. |
 | **Endpunkt** | Ein Kanal eines USB-Geräts mit Richtung (IN = zum Rechner, OUT = zum Gerät) und Übertragungsart. |
+| **Filtertreiber** | Treiber, der sich zwischen andere Treiber schiebt und deren Verkehr mitliest oder umleitet, z. B. UsbDk im ganzen USB-Stapel. |
 | **Isochrone Übertragung** | USB-Übertragungsart mit fester Bandbreite in festem Takt, ohne Wiederholung bei Fehlern. Üblich für Audio. |
 | **Bulk-Übertragung** | USB-Übertragungsart ohne festen Takt, mit Wiederholung bei Fehlern. Manche Audiogeräte (auch von Ploytec) nutzen sie statt isochron. |
 | **Kernel-Mode / User-Mode** | Kernel: Teil von Windows mit vollen Rechten, Fehler bringen das System zum Absturz, Treiber brauchen eine Signatur. User: normale Programme, abgeschottet. |
