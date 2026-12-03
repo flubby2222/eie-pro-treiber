@@ -14,11 +14,11 @@ Bei der Suche nach einem anderen USB-Treiber für den User-Mode kam ein zweites 
 - Microsoft entzieht seit dem April-Update 2026 Treibern das Vertrauen, die nur über das alte *Cross-Signing*-Programm signiert sind (eine Signatur mit eigenem Zertifikat, ohne Prüfung durch Microsoft). Betroffen: Windows 11 24H2, 25H2, 26H1 und Windows Server 2025. Erst läuft ein Prüfmodus (250 Betriebsstunden und 3 Neustarts), danach wird blockiert. Weiter geladen werden:
   - Treiber, die das Windows-Hardware-Kompatibilitätsprogramm (*WHCP*, mit Tests im Hardware Lab Kit) durchlaufen haben und über Microsofts Hardware Dev Center signiert sind;
   - eine kleine, von Microsoft gepflegte Liste ausgewählter alter Treiber;
-  - Treiber, die eine eigene, mit dem Secure-Boot-Schlüssel des Rechners signierte *App-Control*-Richtlinie erlaubt – laut Microsoft für interne Treiber gedacht, nicht für die Verteilung an Nutzer.
+  - Treiber, die eine eigene, mit dem Secure-Boot-Schlüssel des Rechners signierte *App-Control*-Richtlinie erlaubt. Microsoft nennt dafür interne Treiber als passenden Fall; für die Verteilung an fremde Rechner taugt das unserer Folgerung nach nicht, weil jeder Nutzer die Richtlinie selbst signieren müsste.
 
   Quelle: [Microsoft Tech Community, 2026-03-26, aktualisiert 2026-10-22](https://techcommunity.microsoft.com/t5/windows-it-pro-blog/advancing-windows-driver-security-removing-trust-for-the-cross/ba-p/4504818). Ob die einfachere *Attestation*-Signatur (ebenfalls über das Hardware Dev Center, aber ohne WHCP-Tests) der WHCP-Signatur gleichsteht, sagt die Ankündigung nicht ausdrücklich – Vermutung: ja, weil auch sie von Microsoft stammt.
 - **Windows 10** wird in der Ankündigung nicht genannt; dort laden cross-signierte Treiber nach heutigem Stand weiter (Vermutung, nicht ausdrücklich belegt). Der Rechner, an dem das EIE Pro hängt, läuft mit Windows 10.
-- WinUSB selbst ist Teil von Windows und davon nicht betroffen.
+- WinUSB selbst ist Teil von Windows (mit Windows signiert) und davon nicht betroffen; deshalb lädt es auch mit Secure Boot und ohne Testmodus ([WinUSB-Übersicht](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/winusb)).
 
 ## Kandidaten
 
