@@ -63,7 +63,7 @@ Ozzys Angaben stehen in der [Vorarbeit](vorarbeit.md). Jede Angabe ist eingestuf
 | `0x02`: Paketlänge schwankt mit der Rückmeldung | **bestätigt** | 55 kurze Aufträge folgen je 25 ms auf eine `2F`-Meldung (Teil 3); in A erste Meldung Paket 673, erster kurzer Auftrag Paket 695 |
 | `0x02`: 4 Kanäle × 24 Bit | **nicht gesehen** | 12 Byte pro Frame passen dazu (4 × 3 Byte), aber die Lage der Kanäle im Frame ist nicht ausgewertet: In A ist alles Stille, der Testton in B ist nicht zerlegt. |
 | `0x81`: 3 Byte Rückmeldung pro Mikroframe | **abweichend** | 3 Byte pro Paket, aber ein Paket pro Millisekunde (`bInterval` 4); erstes Paket mit Daten: 673 |
-| `0x81`: Byte 0 = Frames, die das Gerät verbraucht hat | **bestätigt** | Byte 0 ist der Wert der jüngsten Millisekunde (`30` = 48 bei 48 kHz, `2C`/`2D` = 44/45 bei 44,1 kHz), ab Paket 673. Bytes 1 und 2 wiederholen ältere Millisekunden (Teil 3). |
+| `0x81`: Byte 0 = Frames, die das Gerät verbraucht hat | **bestätigt** | Byte 0 ist der Wert der jüngsten Millisekunde (`30` = 48 bei 48 kHz, `2C`/`2D` = 44/45 bei 44,1 kHz), ab Paket 673. Bytes 1 und 2 wiederholen ältere Millisekunden (Teil 3). Dass der Wert die verbrauchten Frames zählt, ist eine Vermutung (Teil 3). |
 | `0x86`: Aufnahme in 64-Byte-Rahmen im Bit-Ebenen-Format | **nicht gesehen** | Der Treiber holt Bulk-Aufträge mit 131 072 Byte ab (erste Antwort Paket 704). Der Inhalt ist nicht ausgewertet. |
 | `0x83`/`0x04`: MIDI in 9-Byte-Paketen | **nicht gesehen** | Auf `0x83` liegen nur 5 leere Aufträge (Pakete 667–671), auf `0x04` kein Verkehr. Es wurde kein MIDI gespielt. |
 | Start mit Herstellerbefehlen `'V'` und `'I'`, Abtastrate per USB-Audio-Klassenbefehl | **bestätigt** | Pakete 608–642; in Mitschnitt B 98613–99045 |

@@ -133,10 +133,16 @@ if ($Section -in 'Feedback', 'All') {
     ''
     '== Isochronous IN 0x81: feedback packets (hex, count) =='
     $fb = Invoke-TShark -Filter "$dev && usb.endpoint_address == 0x81 && usb.irp_info.direction == 1" -Fields 'frame.number', 'usb.iso.data'
-    $packets = foreach ($r in $fb) {
+    $skipped = 0
+    $packets = @(foreach ($r in $fb) {
         $c = $r -split '\|'
-        foreach ($d in ($c[1] -split ',')) { if ($d.Length -eq 6) { [pscustomobject]@{ Frame = $c[0]; Data = $d } } }
-    }
+        foreach ($d in ($c[1] -split ',')) {
+            if ($d.Length -eq 6) { [pscustomobject]@{ Frame = $c[0]; Data = $d } }
+            elseif ($d) { $skipped++ }
+        }
+    })
+    # The window check below compares neighbours across skipped packets.
+    if ($skipped -gt 0) { "  (skipped $skipped packets that are not exactly 3 bytes long)" }
     $packets | Group-Object Data | Sort-Object Count -Descending | ForEach-Object { "  $($_.Name): $($_.Count)" }
 
     # Sliding-window check: if each packet holds the last three milliseconds
@@ -145,12 +151,14 @@ if ($Section -in 'Feedback', 'All') {
     ''
     '== Isochronous IN 0x81: sliding-window check (byte n = previous byte n-1) =='
     $breaks = 0
-    for ($i = 1; $i -lt @($packets).Count; $i++) {
+    # Count once: @(...) in the loop condition copies the array on every pass.
+    $count = $packets.Count
+    for ($i = 1; $i -lt $count; $i++) {
         $p = $packets[$i - 1].Data; $q = $packets[$i].Data
         if ($q.Substring(2, 4) -ne $p.Substring(0, 4)) {
             $breaks++
             "  frame $($packets[$i].Frame): $p -> $q"
         }
     }
-    "Packets: $(@($packets).Count), breaks: $breaks"
+    "Packets: $count, breaks: $breaks"
 }
