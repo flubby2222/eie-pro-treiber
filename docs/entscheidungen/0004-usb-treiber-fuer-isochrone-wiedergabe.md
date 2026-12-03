@@ -1,6 +1,6 @@
 # 0004 – USB-Treiber für die isochrone Wiedergabe
 
-- **Status:** vorgeschlagen (entscheidet der Mensch)
+- **Status:** angenommen (vom Menschen am 2026-12-03)
 - **Datum:** 2026-12-03
 - **Würde ablösen:** ADR 0002, Punkt 1 („Das Gerät wird an WinUSB gebunden“) – nur falls der Versuch unten scheitert.
 
