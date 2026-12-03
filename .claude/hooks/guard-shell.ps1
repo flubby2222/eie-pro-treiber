@@ -1,8 +1,8 @@
 # PreToolUse hook for Bash and PowerShell.
 # 1. Blocks commands whose effect cannot be undone (also in the 'git -C <dir> ...' form,
 #    which the prefix-based deny rules in settings.json do not catch).
-# 2. Before a commit or pull request: no original driver files, raw captures or
-#    private paths / e-mail addresses (the repository is public, see ADR 0001).
+# 2. Before a commit or pull request: no original driver files, raw captures, PDFs
+#    (service manuals) or private paths / e-mail addresses (the repository is public, see ADR 0001).
 # 3. Claude never merges; the human does.
 # Exit code 2 blocks the command and shows the message to Claude.
 # Adapted from Silver & Ash. Keep this file ASCII-only.
