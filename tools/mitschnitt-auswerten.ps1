@@ -71,8 +71,9 @@ if ($Section -in 'Control', 'All') {
                 $pending = $null
                 continue
             }
-            $time = '{0:N3}' -f [double]::Parse($c[1], [Globalization.CultureInfo]::InvariantCulture)
-            $pending = ('{0}|{1}|{2}|0x{3:X2}|{4}|{5}|{6}|{7}|' -f $c[0], $time, $c[3], [int]$c[4], $c[5], $c[6], $c[7], $c[8])
+            $inv = [Globalization.CultureInfo]::InvariantCulture
+            $time = [double]::Parse($c[1], $inv).ToString('0.000', $inv)
+            $pending = ('{0}|{1}|{2}|0x{3:X2}|{4}|0x{5:X4}|{6}|{7}|' -f $c[0], $time, $c[3], [int]$c[4], $c[5], [int]$c[6], $c[7], $c[8])
         } elseif ($pending) {
             $pending + $c[9]
             $pending = $null
@@ -88,6 +89,8 @@ if ($Section -in 'OutLengths', 'All') {
     # submissions, so they are read from the raw USBPcap header:
     # 27-byte base header, then startFrame, numberOfPackets, errorCount
     # (4 bytes each), then per packet offset, length, status (4 bytes each).
+    # (tshark's usb.iso.data would also give per-packet data, but it drops
+    # zero-length packets; the header lengths are exact.)
     # The JSON output is streamed line by line: large captures do not fit
     # into memory as a whole. The hex string follows the "frame_raw" line.
     $lengths = New-Object System.Collections.Generic.List[int]
@@ -101,6 +104,12 @@ if ($Section -in 'OutLengths', 'All') {
             $transfers++
             $u32 = { param($o) [Convert]::ToUInt32(($hex.Substring($o * 2 + 6, 2) + $hex.Substring($o * 2 + 4, 2) + $hex.Substring($o * 2 + 2, 2) + $hex.Substring($o * 2, 2)), 16) }
             $n = & $u32 31
+            # Sanity check: headerLen (u16 LE at offset 0) must match the
+            # layout assumed above, otherwise the lengths would be garbage.
+            $headerLen = [Convert]::ToUInt16($hex.Substring(2, 2) + $hex.Substring(0, 2), 16)
+            if ($headerLen -ne 39 + 12 * $n) {
+                throw "Unexpected USBPcap header in transfer ${transfers}: headerLen $headerLen, $n packets"
+            }
             $perTransfer[$n] = 1 + [int]$perTransfer[$n]
             for ($i = 0; $i -lt $n; $i++) { $lengths.Add([int](& $u32 (39 + 12 * $i + 4))) }
         } elseif ($_ -match '"frame_raw":\s*\[\s*$') {
@@ -108,6 +117,9 @@ if ($Section -in 'OutLengths', 'All') {
         }
     }
     if ($LASTEXITCODE -ne 0) { throw 'tshark failed while reading raw frames' }
+    # Zero transfers usually means the JSON layout of this tshark version
+    # differs ("frame_raw" not found), not that there was no playback.
+    if ($transfers -eq 0) { throw "No OUT transfers on 0x02 found (or the tshark JSON layout is unexpected)." }
     "Transfers: $transfers"
     'Packets per transfer (count):'
     $perTransfer.GetEnumerator() | Sort-Object Name | ForEach-Object { "  $($_.Name): $($_.Value)" }
@@ -120,7 +132,25 @@ if ($Section -in 'OutLengths', 'All') {
 if ($Section -in 'Feedback', 'All') {
     ''
     '== Isochronous IN 0x81: feedback packets (hex, count) =='
-    $fb = Invoke-TShark -Filter "$dev && usb.endpoint_address == 0x81 && usb.irp_info.direction == 1" -Fields 'usb.iso.data'
-    ($fb -join ',') -split ',' | Where-Object { $_ } | Group-Object | Sort-Object Count -Descending |
-        ForEach-Object { "  $($_.Name): $($_.Count)" }
+    $fb = Invoke-TShark -Filter "$dev && usb.endpoint_address == 0x81 && usb.irp_info.direction == 1" -Fields 'frame.number', 'usb.iso.data'
+    $packets = foreach ($r in $fb) {
+        $c = $r -split '\|'
+        foreach ($d in ($c[1] -split ',')) { if ($d.Length -eq 6) { [pscustomobject]@{ Frame = $c[0]; Data = $d } } }
+    }
+    $packets | Group-Object Data | Sort-Object Count -Descending | ForEach-Object { "  $($_.Name): $($_.Count)" }
+
+    # Sliding-window check: if each packet holds the last three milliseconds
+    # with byte 0 the newest, then byte 1 must equal the previous byte 0 and
+    # byte 2 the previous byte 1. List every pair that breaks this.
+    ''
+    '== Isochronous IN 0x81: sliding-window check (byte n = previous byte n-1) =='
+    $breaks = 0
+    for ($i = 1; $i -lt @($packets).Count; $i++) {
+        $p = $packets[$i - 1].Data; $q = $packets[$i].Data
+        if ($q.Substring(2, 4) -ne $p.Substring(0, 4)) {
+            $breaks++
+            "  frame $($packets[$i].Frame): $p -> $q"
+        }
+    }
+    "Packets: $(@($packets).Count), breaks: $breaks"
 }

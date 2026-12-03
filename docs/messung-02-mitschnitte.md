@@ -41,28 +41,32 @@ Beide Schnittstellen haben eine *Alternate Setting* 0 ohne Endpunkte und eine *A
 | Endpunkt | Schnittstelle / Setting | Übertragung | `wMaxPacketSize` | `bInterval` |
 |---|---|---|---|---|
 | `0x02` | 0 / 1 | isochron OUT, asynchron | 156 Byte | 1 → jeder Mikroframe (125 µs) |
-| `0x83` | 0 / 1 | bulk IN | 512 Byte | 4 (bei Bulk nur ein NAK-Hinweis) |
-| `0x04` | 0 / 1 | bulk OUT | 512 Byte | 4 (wie oben) |
+| `0x83` | 0 / 1 | bulk IN | 512 Byte | 4 (wird bei Bulk-IN nicht verwendet) |
+| `0x04` | 0 / 1 | bulk OUT | 512 Byte | 4 (bei Bulk-OUT höchstens ein NAK pro 4 Mikroframes; für uns ohne Bedeutung) |
 | `0x81` | 1 / 1 | isochron IN, asynchron | 64 Byte | 4 → alle 8 Mikroframes (1 ms) |
-| `0x86` | 1 / 1 | bulk IN | 512 Byte | 1 (wie oben) |
+| `0x86` | 1 / 1 | bulk IN | 512 Byte | 1 (wird bei Bulk-IN nicht verwendet) |
 
 *Asynchron* heißt: Das Gerät läuft mit eigenem Takt (eigene Quarze) und teilt dem Rechner mit, wie viele Daten es braucht.
 
 ## Abgleich mit Ozzy
 
-Ozzys Angaben stehen in der [Vorarbeit](vorarbeit.md).
+Ozzys Angaben stehen in der [Vorarbeit](vorarbeit.md). Jede Angabe ist eingestuft als **bestätigt**, **abweichend** oder **nicht gesehen** (im Mitschnitt nicht vorgekommen oder noch nicht ausgewertet). Paketnummern beziehen sich auf Mitschnitt A (Teil 2), wenn nicht anders angegeben.
 
 | Aussage laut Ozzy | Ergebnis | Beleg |
 |---|---|---|
-| `0x02` isochron OUT auf Schnittstelle 0 | **bestätigt** | Endpunkt-Deskriptor oben |
-| `0x81` isochron IN auf Schnittstelle 1 | **bestätigt** | Endpunkt-Deskriptor oben |
-| `0x86` bulk IN auf Schnittstelle 1 | **bestätigt** | Endpunkt-Deskriptor oben |
-| `0x83` bulk IN auf Schnittstelle 0 | **bestätigt** | Endpunkt-Deskriptor oben |
-| `0x04` bulk OUT auf Schnittstelle 0 | **bestätigt** | Endpunkt-Deskriptor oben |
-| `0x02`: 12 Byte pro Frame, Paketlänge schwankt mit der Rückmeldung | **bestätigt** | Mitschnitt A (48 kHz): 72 Byte, gelegentlich 60. Mitschnitt B (44,1 kHz): 72 und 60 Byte im Wechsel, im Mittel 44,1 Frames pro ms. |
-| `0x81`: 3 Byte Rückmeldung pro Mikroframe | **abweichend** | 3 Byte pro Paket, aber ein Paket pro Millisekunde (`bInterval` 4). |
-| `0x81`: Byte 0 = Frames, die das Gerät verbraucht hat | **verträglich, erweitert** | Alle drei Bytes sind solche Zählwerte, vermutlich für die letzten drei Millisekunden (Teil 3). |
-| Start mit Herstellerbefehlen `'V'` und `'I'`, Abtastrate per USB-Audio-Klassenbefehl | **bestätigt** | Mitschnitt A, Pakete 608–642 |
+| `0x02` isochron OUT auf Schnittstelle 0 | **bestätigt** | USBTreeView-Bericht; Konfigurations-Deskriptor in Paket 619 |
+| `0x81` isochron IN auf Schnittstelle 1 | **bestätigt** | wie oben, Paket 619 |
+| `0x86` bulk IN auf Schnittstelle 1 | **bestätigt** | wie oben, Paket 619 |
+| `0x83` bulk IN auf Schnittstelle 0 | **bestätigt** | wie oben, Paket 619 |
+| `0x04` bulk OUT auf Schnittstelle 0 | **bestätigt** | wie oben, Paket 619 |
+| `0x02`: 12 Byte pro Frame | **bestätigt** | Paketlängen sind Vielfache von 12: 72 = 6 × 12 und 60 = 5 × 12 (Paket 695; Mitschnitt B, Teil 3) |
+| `0x02`: Paketlänge schwankt mit der Rückmeldung | **bestätigt** | 55 kurze Aufträge folgen je 25 ms auf eine `2F`-Meldung (Teil 3); in A erste Meldung Paket 673, erster kurzer Auftrag Paket 695 |
+| `0x02`: 4 Kanäle × 24 Bit | **nicht gesehen** | 12 Byte pro Frame passen dazu (4 × 3 Byte), aber die Lage der Kanäle im Frame ist nicht ausgewertet: In A ist alles Stille, der Testton in B ist nicht zerlegt. |
+| `0x81`: 3 Byte Rückmeldung pro Mikroframe | **abweichend** | 3 Byte pro Paket, aber ein Paket pro Millisekunde (`bInterval` 4); erstes Paket mit Daten: 673 |
+| `0x81`: Byte 0 = Frames, die das Gerät verbraucht hat | **bestätigt** | Byte 0 ist der Wert der jüngsten Millisekunde (`30` = 48 bei 48 kHz, `2C`/`2D` = 44/45 bei 44,1 kHz), ab Paket 673. Bytes 1 und 2 wiederholen ältere Millisekunden (Teil 3). |
+| `0x86`: Aufnahme in 64-Byte-Rahmen im Bit-Ebenen-Format | **nicht gesehen** | Der Treiber holt Bulk-Aufträge mit 131 072 Byte ab (erste Antwort Paket 704). Der Inhalt ist nicht ausgewertet. |
+| `0x83`/`0x04`: MIDI in 9-Byte-Paketen | **nicht gesehen** | Auf `0x83` liegen nur 5 leere Aufträge (Pakete 667–671), auf `0x04` kein Verkehr. Es wurde kein MIDI gespielt. |
+| Start mit Herstellerbefehlen `'V'` und `'I'`, Abtastrate per USB-Audio-Klassenbefehl | **bestätigt** | Pakete 608–642; in Mitschnitt B 98613–99045 |
 
 ## Teil 2: Mitschnitt A – Einstecken und Start
 
@@ -78,7 +82,7 @@ Zeit relativ zum Beginn des Mitschnitts. Der Originaltreiber braucht vom ersten 
 | 608 | 18,267 | Hersteller, IN: `bmRequestType 0xC0`, `bRequest 0x56` (`'V'`), `wValue 0`, `wIndex 0`, `wLength 16` | 3 Byte `31 01 04` | Firmware-Version abfragen. Vermutung: `01 04` = Version 1.04 (Ozzy nennt Firmware 1.04), Bedeutung von `31` offen. |
 | 610 | 18,267 | wie 608, aber `wLength 5` | 3 Byte `31 01 04` | dieselbe Abfrage noch einmal |
 | 612–619 | 18,267 | `GET_DESCRIPTOR` Texte und Konfiguration | siehe Teil 1 | wie 606 |
-| 622 | 18,269 | `SET_CONFIGURATION` (bei USBPcap: `SELECT_CONFIGURATION`) | – | Konfiguration 1 mit beiden Schnittstellen auf Setting 1; ein eigenes `SET_INTERFACE` erscheint im Mitschnitt nicht |
+| 622 | 18,269 | `SET_CONFIGURATION` (bei USBPcap: `SELECT_CONFIGURATION`) | – | Konfiguration 1. USBPcap zeigt hier nur `bConfigurationValue 1`. Dass beide Schnittstellen auf Setting 1 stehen, ist ein Schluss: Setting 0 hat keine Endpunkte, trotzdem fließen danach Daten, und ein `SET_INTERFACE` (`bRequest 11`) erscheint im Mitschnitt nicht. |
 | 624 | 18,335 | Hersteller, IN: `0xC0`, `bRequest 0x49` (`'I'`), `wValue 0`, `wIndex 0`, `wLength 1` | 1 Byte `32` | Zustand lesen |
 | 626 | 18,335 | Klasse, IN: `0xA2`, `bRequest 0x81` (`GET_CUR`), `wValue 0x0100`, `wIndex 0x0000`, `wLength 3` | `80 BB 00` | Abtastrate lesen: 0x00BB80 = **48 000 Hz** |
 | 628–636 | 18,367–18,477 | Klasse, OUT: `0x22`, `bRequest 0x01` (`SET_CUR`), `wValue 0x0100`, `wLength 3`, Daten `80 BB 00` | – | Abtastrate 48 000 Hz setzen, fünfmal im Wechsel an `0x86`, `0x02`, `0x86`, `0x02`, `0x86` (`wIndex`), je etwa 27 ms Abstand |
@@ -95,7 +99,7 @@ Zeit relativ zum Beginn des Mitschnitts. Der Originaltreiber braucht vom ersten 
 Gezählt vom ersten bis zum letzten isochronen Paket (27,6 s):
 
 - **`0x02` (Wiedergabe):** 5530 Aufträge des Treibers, jeder mit 40 isochronen Paketen (40 Mikroframes = 5 ms). 5475 Aufträge tragen 40 × 72 Byte = 2880 Byte. 55 Aufträge tragen 2868 Byte: Ein Paket darin hat nur 60 Byte (Beispiel: Paket 695, 25. Paket des Auftrags, Offset 1728 = 24 × 72). Die Audiodaten sind Stille (Nullen). Der Originaltreiber setzt also **die Länge jedes Pakets einzeln** – auch bei 48 kHz, wo rechnerisch genau 6 Frames pro Mikroframe anfallen.
-- **`0x81` (Rückmeldung):** ein Paket mit 3 Byte pro Millisekunde. Fast immer `30 30 30` (0x30 = 48, also 48 Frames pro Millisekunde bei 48 kHz). In 165 Paketen steht an einer der drei Stellen `2F` (47). Das Gerät läuft also ein wenig langsamer als 48 000 Hz. Die 55 kurzen Pakete auf `0x02` (je ein Frame weniger) passen dazu: 55 Frames in 27,6 s ≈ 2 Frames pro Sekunde, rund 40 ppm. Warum es 165 statt 55 `2F`-Bytes sind, klärt Mitschnitt B (Teil 3): Jede Abweichung erscheint dreimal.
+- **`0x81` (Rückmeldung):** ein Paket mit 3 Byte pro Millisekunde. Fast immer `30 30 30` (0x30 = 48, also 48 Frames pro Millisekunde bei 48 kHz). In 167 Paketen steht an einer der drei Stellen `2F` (47). Das Gerät läuft also ein wenig langsamer als 48 000 Hz. Die 55 kurzen Pakete auf `0x02` (je ein Frame weniger) passen dazu: 55 Frames in 27,6 s ≈ 2 Frames pro Sekunde, rund 40 ppm. Warum es so viel mehr `2F`-Pakete als kurze Pakete sind, steht in Teil 3: Jede Abweichung erscheint in drei aufeinanderfolgenden Paketen, und der Treiber reagiert nur auf die erste.
 - **`0x86` (Aufnahme):** etwa 650 Bulk-Aufträge, läuft ebenfalls ohne Programm.
 - **`0x83` (MIDI in):** 5 Aufträge, keine Auswertung.
 
@@ -105,7 +109,7 @@ Auch bei 48 kHz braucht das Gerät gelegentlich ein kürzeres Paket. WinUSB mit 
 
 ## Teil 3: Mitschnitt B – Wiedergabe bei 44,1 kHz
 
-**Ablauf:** Gerät steckt, Treiber läuft bei 48 kHz. Wireshark (als Administrator) auf `USBPcap1` gestartet. In der Windows-Systemsteuerung (`mmsys.cpl` → Lautsprecher Akai EIE Pro → Erweitert) das Format „24 Bit, 44100 Hz“ übernommen, dann „Testen“ (Testton) gespielt, kurz gewartet, gestoppt. Gerät wieder Adresse 13. Paketnummern beziehen sich auf den lokalen Mitschnitt `b-wiedergabe-44k.pcapng`. Ausgewertet mit [`tools/mitschnitt-auswerten.ps1`](../tools/mitschnitt-auswerten.ps1).
+**Ablauf:** Gerät steckt, Treiber läuft bei 48 kHz. Wireshark (als Administrator) auf `USBPcap1` gestartet. In der Windows-Systemsteuerung (`mmsys.cpl` → Lautsprecher Akai EIE Pro → Erweitert) das Format „24 Bit, 44100 Hz“ übernommen, dann „Testen“ (Testton) gespielt, kurz gewartet, gestoppt. Gerät wieder Adresse 13. Paketnummern beziehen sich auf den lokalen Mitschnitt `b-Wiedergabe-44k.pcapng`. Ausgewertet mit [`tools/mitschnitt-auswerten.ps1`](../tools/mitschnitt-auswerten.ps1).
 
 ### Wechsel der Abtastrate
 
@@ -150,14 +154,26 @@ Last 80 packet lengths in capture order:
   2f3030: 182
   302f30: 182
   30302f: 182
-  (dazu 4 Einzelpakete mit 01 oder 2B beim Wechsel)
+  ...
 ```
+
+Weggelassen sind 4 Einzelpakete mit `01` oder `2B` beim Wechsel der Rate.
 
 - **`0x02` (Wiedergabe):** Weiterhin 40 Pakete pro Auftrag. Bei 44,1 kHz wechseln sich **72 und 60 Byte** ab (6 und 5 Frames), ab und zu folgen zwei 72er aufeinander. Die Aufträge tragen 2640 oder 2652 Byte (220 oder 221 Frames pro 5 ms). Rechnung über den 44,1-kHz-Teil: 61 669 Pakete à 60 Byte und 64 771 à 72 Byte in 126 440 Mikroframes ergeben 696 971 Frames, also 44,098 Frames pro Millisekunde. Ozzys Angabe ist damit **bestätigt**.
 - **Testton:** 512 Aufträge zwischen 90,99 s und 93,57 s enthalten Daten ungleich Null, der Rest ist Stille. Das Format der Samples wird hier noch nicht ausgewertet.
-- **`0x81` (Rückmeldung):** Bei 44,1 kHz fast immer `2C 2C 2C` (44), in rund 30 % der Pakete steht an genau einer Stelle `2D` (45). Pro Byte sind das etwa 10 % 45er, im Mittel also 44,1. **Deutung (Vermutung, aber stimmig mit beiden Mitschnitten):** Jedes Byte ist die Zahl der Frames, die das Gerät in einer Millisekunde verbraucht hat; ein Paket enthält die letzten drei Millisekunden, und mit jedem neuen Paket rückt das Fenster um eins weiter. Deshalb wandert eine Abweichung durch alle drei Stellen und erscheint dreimal. Geprüft in Mitschnitt A: Alle 54 Pakete mit `2F 30 30` werden direkt von `30 2F 30` und `30 30 2F` gefolgt (Beispiel: `303030 303030 2f3030 302f30 30302f 303030`); Byte 0 ist also die jüngste Millisekunde. Das 55. Ereignis liegt am Beginn des Datenstroms (dort `01 30 30`). Weiterer Beleg: In Mitschnitt A stehen 55 Ereignisse mit `2F` (je dreimal, 165 Bytes) genau 55 verkürzten Aufträgen auf `0x02` gegenüber; in Mitschnitt B im 48-kHz-Teil 182 Ereignisse gegenüber 182 verkürzten Aufträgen.
+- **`0x81` (Rückmeldung):** Bei 44,1 kHz fast immer `2C 2C 2C` (44), in rund 30 % der Pakete steht an genau einer Stelle `2D` (45). Pro Byte sind das etwa 10 % 45er, im Mittel also 44,1. **Deutung (Vermutung, gut belegt):** Jedes Byte ist die Zahl der Frames, die das Gerät in einer Millisekunde verbraucht hat. Ein Paket enthält die letzten drei Millisekunden, Byte 0 die jüngste, und mit jedem neuen Paket rückt das Fenster um eins weiter. Deshalb wandert eine Abweichung durch alle drei Stellen und erscheint dreimal.
+
+Nachgezählt in Mitschnitt A (167 Pakete mit `2F`, 56 Ereignisse):
+
+| Ereignis | Anzahl | Abfolge |
+|---|---|---|
+| vollständig | 54 | `2F 30 30` → `30 2F 30` → `30 30 2F` (Beispiel: `303030 303030 2f3030 302f30 30302f 303030`) |
+| Start des Datenstroms (Paket 673) | 1 | `01 30 30` → `2F 01 30` → `30 2F 01` → `30 30 2F` |
+| **Ausnahme** (Paket 922, 18,885 s) | 1 | `30 30 30` → `30 2F 30` → `30 30 2F`: Die Abweichung erscheint nie an Byte 0, nur zweimal. Es fehlt kein Paket: Die Startframes der Aufträge laufen lückenlos weiter (+5 je Auftrag), alle Pakete melden `USBD_STATUS_SUCCESS`. Ursache offen. |
+
+**Wie der Treiber darauf reagiert:** Die 55 kurzen Aufträge auf `0x02` gehören zu den 55 Ereignissen, die an Byte 0 erscheinen. Jeder kurze Auftrag folgt 25 ms (25,1 bis 25,5 ms) nach dem Rückmeldepaket mit der Abweichung an Byte 0. Auf die Ausnahme in Paket 922 folgt kein kurzer Auftrag (zwischen 18,8 und 19,0 s gibt es keinen). Der Originaltreiber wertet also offenbar **nur Byte 0** aus; Bytes 1 und 2 sind für ihn Wiederholungen. In Mitschnitt B rückt das Fenster in allen 106 397 Rückmeldepaketen lückenlos weiter, auch über den Wechsel der Abtastrate hinweg; das Skript meldet dort keinen einzigen Sprung. Im 48-kHz-Teil stehen 182 vollständige Ereignisse 182 kurzen Aufträgen gegenüber; den zeitlichen Abstand habe ich in B nicht geprüft.
 
 ### Folgerung für unseren Treiber
 
 - Abtastrate wechseln heißt beim Originaltreiber: Datenstrom stoppen, Konfiguration aus und wieder ein, `'V'`, `'I'`, `SET_CUR` mehrfach an `0x86` und `0x02`, Handshake, Datenstrom neu starten.
-- Die Paketlänge folgt aus der Rückmeldung: Das Gerät meldet pro Millisekunde, wie viele Frames es verbraucht hat, und der Treiber liefert genau so viele nach. Bei 44,1 kHz wechseln Pakete mit 5 und 6 Frames fast in jedem Mikroframe – ein WinUSB-Umweg muss also wirklich jedes Paket einzeln steuern können ([Versuch 01](versuche/01-winusb-isochron.md)).
+- Die Paketlänge folgt aus der Rückmeldung. Vermutung, gestützt durch Mitschnitt A (55 von 55 kurzen Aufträgen, je 25 ms nach der Meldung): Das Gerät meldet pro Millisekunde, wie viele Frames es verbraucht hat, und der Treiber liefert genau so viele nach. Er liest dafür nur Byte 0. Bei 44,1 kHz wechseln Pakete mit 5 und 6 Frames fast in jedem Mikroframe – ein WinUSB-Umweg muss also wirklich jedes Paket einzeln steuern können ([Versuch 01](versuche/01-winusb-isochron.md)).
