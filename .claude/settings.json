@@ -1,0 +1,108 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.claude/.credentials.json)",
+
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git config user.email*)",
+      "Bash(git config --global user.email*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh release delete*)",
+      "Bash(gh pr merge*)",
+
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push * -f*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean *)",
+      "PowerShell(git commit * --no-verify*)",
+      "PowerShell(git config user.email*)",
+      "PowerShell(git config --global user.email*)",
+      "PowerShell(gh repo delete*)",
+      "PowerShell(gh release delete*)",
+      "PowerShell(gh pr merge*)",
+
+      "Bash(pip install*)",
+      "Bash(pip3 install*)",
+      "Bash(python -m pip install*)",
+      "Bash(py -m pip install*)",
+      "PowerShell(pip install*)",
+      "PowerShell(pip3 install*)",
+      "PowerShell(python -m pip install*)",
+      "PowerShell(py -m pip install*)",
+
+      "mcp__ccd_pr__set_auto_merge"
+    ],
+    "ask": [
+      "Bash(winget *)",
+      "PowerShell(winget *)",
+      "PowerShell(pnputil *)",
+      "PowerShell(Install-Module*)",
+      "PowerShell(Invoke-WebRequest*)",
+      "Bash(curl *)",
+      "Bash(gh release create*)",
+      "PowerShell(gh release create*)",
+      "Bash(git tag *)",
+      "PowerShell(git tag *)",
+      "Edit(.github/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.ps1\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-edit.ps1\"",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-shell.ps1\"",
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-protocol.ps1\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
