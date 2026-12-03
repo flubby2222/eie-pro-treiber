@@ -6,8 +6,8 @@ Recherche vom 2026-12-03. Hier steht, was es schon gibt und was wir davon nutzen
 
 - **Wo:** [github.com/mischa85/Ozzy](https://github.com/mischa85/Ozzy), Autor Marcel Bierling, **MIT-Lizenz**, aktiv gepflegt (letzte Änderung 2026-11).
 - **Was:** Offene Treiber für über 30 Geräte mit Ploytec-Chip (Allen & Heath Xone, Tascam, Numark, Reloop, ESI, Akai …) für Linux (ALSA-Kernelmodul), macOS (Kext oder User-Mode-Dienst) und Windows (Kernel-Treiber mit ACX). Ein gemeinsamer Kern (`engine/`), eine gemeinsame Geräteliste (`common/ozzy_devices.def`), Tests ohne Gerät (`tests/`).
-- **EIE Pro:** in der Geräteliste als *SUPPORTED*, Familie `PLOYTEC_ISOC`, 4 Ein- und 4 Ausgänge, 44,1 / 48 / 88,2 / 96 kHz. Am echten Gerät getestet unter macOS 12 (Aufnahme und Wiedergabe bei 44,1 und 96 kHz, MIDI, eine halbe Stunde ohne Fehler; [Issue #73](https://github.com/mischa85/Ozzy/issues/73)).
-- **Protokoll-Notiz:** `.claude/re/akai_eie_pro.md` im Ozzy-Repository. Sie beschreibt das EIE Pro aus dem macOS-Treiber des Herstellers und aus dem Linux-Versuch unten. Kurzfassung (Fakten laut Ozzy, **von uns noch nicht am Gerät bestätigt**):
+- **EIE Pro:** in der Geräteliste als *SUPPORTED*, Familie `PLOYTEC_ISOC`, 4 Ein- und 4 Ausgänge, 44,1 / 48 / 88,2 / 96 kHz. Am echten Gerät getestet hat es ein einzelner Nutzer unter macOS 12 (Intel, Logic): Aufnahme und Wiedergabe bei 44,1 und 96 kHz, MIDI, eine halbe Stunde ohne Fehler. Belegt in den späteren Kommentaren von [Issue #73](https://github.com/mischa85/Ozzy/issues/73) (der Eröffnungstext meldet noch einen Fehler) und im Eintrag in `common/ozzy_devices.def`. Unter Linux und Windows ist das EIE Pro bei Ozzy nicht getestet.
+- **Protokoll-Notiz:** `.claude/re/akai_eie_pro.md` im Ozzy-Repository. Sie stammt laut eigener Aussage vor allem aus der Analyse (Dekompilieren) des macOS-Treibers des Herstellers; einen eigenen Mitschnitt hatte Ozzy zu dem Zeitpunkt nicht. Nur Endpunkte und Start-Ablauf gehen auf einen Mitschnitt zurück, nämlich den aus eie-pro-linux (unten). Für uns heißt das: Die Notiz ist eine gute Landkarte, aber kein Beleg – deshalb Regel 2 in ADR 0003. Kurzfassung (Fakten laut Ozzy, **von uns noch nicht am Gerät bestätigt**):
 
 | Endpunkt | Schnittstelle | Übertragung | Inhalt |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Recherche vom 2026-12-03. Hier steht, was es schon gibt und was wir davon nutzen
 
 ## eie-pro-linux
 
-- **Wo:** [github.com/mmm444/eie-pro-linux](https://github.com/mmm444/eie-pro-linux) (Fork: MatTaylorSharrow/eie-pro-linux), **GPL-2.0**, Stand 2025, ausdrücklich experimentell.
+- **Wo:** [github.com/mmm444/eie-pro-linux](https://github.com/mmm444/eie-pro-linux) (Fork: MatTaylorSharrow/eie-pro-linux), **GPL-2.0**, ausdrücklich experimentell. Der libusb-Prototyp stammt laut Ozzy von 2016, der letzte Commit vom 2025-04-18.
 - **Was:** unfertiger ALSA-Treiber und ein libusb-Prototyp, der laut Ozzy am echten Gerät (Firmware 1.04) 4 Kanäle bei 44,1 kHz abgespielt und aufgenommen hat. Quelle der Endpunkt-Nummern und des Start-Ablaufs (aus einem Mitschnitt des Originaltreibers).
 - **Für uns:** nur Fakten. Code nicht übernehmen (GPL-2.0 allein ist mit unserer GPL-3.0 nicht kombinierbar).
 
