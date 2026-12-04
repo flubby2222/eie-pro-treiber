@@ -21,6 +21,7 @@ Begriffe des Projekts, kurz erklärt. Neue Begriffe kommen beim ersten Auftreten
 | **Bulk-Übertragung** | USB-Übertragungsart ohne festen Takt, mit Wiederholung bei Fehlern. Manche Audiogeräte (auch von Ploytec) nutzen sie statt isochron. |
 | **Kernel-Mode / User-Mode** | Kernel: Teil von Windows mit vollen Rechten, Fehler bringen das System zum Absturz, Treiber brauchen eine Signatur. User: normale Programme, abgeschottet. |
 | **Mitschnitt** | Aufzeichnung des USB-Verkehrs, z. B. mit USBPcap und Wireshark, als `.pcap`-Datei. |
+| **Overlapped (überlappte Ein-/Ausgabe)** | Ein Auftrag an Windows kehrt sofort zurück und läuft im Hintergrund weiter; ein Ereignis meldet, wann er fertig ist. So kann ein Programm viele USB-Aufträge gleichzeitig in der Warteschlange halten. |
 | **PID / VID** | *Product ID* / *Vendor ID*, die Kennung eines USB-Geräts. EIE Pro: VID `09E8`, PID `0010`. |
 | **Ploytec** | Firma, die den Originaltreiber und vermutlich die USB-Technik des EIE Pro entwickelt hat. |
 | **P/Invoke** | *Platform Invoke*: C#-Code ruft eine Funktion aus einer normalen Windows-DLL (z. B. `winusb.dll`) direkt auf. |
@@ -28,3 +29,4 @@ Begriffe des Projekts, kurz erklärt. Neue Begriffe kommen beim ersten Auftreten
 | **URB** | *USB Request Block*: ein Auftrag, den ein Treiber an den USB-Stapel von Windows gibt (z. B. 40 isochrone Pakete auf einmal). USBPcap zeichnet URBs auf, nicht die Bits auf der Leitung. |
 | **WDM** | *Windows Driver Model*, hier: der Weg, über den Windows selbst (System-Klänge, Browser) Audio ausgibt. |
 | **WinUSB** | Von Microsoft mitgelieferter, signierter USB-Treiber, über den Programme im User-Mode direkt mit einem Gerät sprechen. |
+| **xUnit** | Testwerkzeug für C#. Ein Test ist eine Methode, die prüft, ob Code für bekannte Eingaben genau das erwartete Ergebnis liefert (`dotnet test`). |
