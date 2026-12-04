@@ -73,4 +73,5 @@ Vor dem Bau eines Hilfsskripts (messen, filtern, umwandeln) in `tools/` und in d
 ## Umgebung
 
 - Windows 10, Windows PowerShell 5.1 (kein `pwsh`). Git for Windows, GitHub CLI.
+- Mess-Werkzeuge: Wireshark mit `tshark.exe` in `D:\Program Files\Wireshark\` (nicht im `PATH`, voll angeben), USBPcap für Mitschnitte.
 - Das Repository wird öffentlich: **keine privaten Pfade, Benutzernamen oder E-Mail-Adressen** in Dateien (ein Hook prüft das beim Commit). Commit-E-Mail ist die noreply-Adresse und wird nie geändert.
